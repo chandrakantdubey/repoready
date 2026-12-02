@@ -11,13 +11,13 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 13-case regression suite with temporary repository fixtures
+- [x] 14-case regression suite with temporary repository fixtures
 - [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
 
 ## Integrations
 
 - [ ] GitHub Actions onboarding docs and sample workflow
-- [ ] Read-only local MCP server for Codex
+- [x] Read-only local MCP server for Codex with workspace boundary checks
 - [x] Initial static product page and sample report deployed to GitHub Pages
 - [ ] Complete end-user install/setup guide and wire it to the released CLI
 

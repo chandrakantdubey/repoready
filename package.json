@@ -30,6 +30,7 @@
   },
   "files": [
     "dist",
+    "docs/MCP.md",
     "README.md",
     "LICENSE"
   ],
@@ -42,12 +43,15 @@
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
     "@renovatebot/pep440": "5.0.1",
     "semver": "^7.7.3",
     "smol-toml": "1.9.1",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "^22.20.7",
     "@types/semver": "^7.7.1",
     "typescript": "^6.0.3"

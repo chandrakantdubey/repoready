@@ -4,7 +4,7 @@
 
 RepoReady is local-first. It does not need an account, send scan data to a server, change files, install packages, run project scripts, or start containers during a normal scan.
 
-> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and Docker Compose YAML structure. GitHub Actions and Codex MCP integrations are planned; see the development plan and issues.
+> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and Docker Compose YAML structure. A local read-only MCP server is available for Codex. See the development plan and open issues for remaining work.
 
 ## Quick start
 
@@ -39,6 +39,16 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 - Compare variable **names** in `.env.example` with the current process environment. Values are not included in findings.
 - Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
 - Render terminal, JSON, or GitHub Actions output.
+
+## Codex MCP
+
+RepoReady can expose the same scanner to Codex through a local, read-only MCP server. After building the project, register it with `codex mcp add` and explicitly select the workspace:
+
+```sh
+codex mcp add repoready -- node /absolute/path/to/repoready/dist/cli.js mcp --root /absolute/path/to/project
+```
+
+See [MCP setup and workspace boundaries](docs/MCP.md) for the full Codex configuration, available tools, and security behavior.
 
 RepoReady will say when it cannot evaluate a range or configuration. It does not silently treat unsupported syntax as a mismatch.
 

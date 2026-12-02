@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { access, chmod, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
 
 const temporaryRoots = new Set();
@@ -113,6 +115,57 @@ test("reports malformed pyproject TOML without exposing parser snippets", async 
   const report = JSON.stringify(result);
   assert.ok(result.findings.some((item) => item.code === "PYTHON_PYPROJECT_INVALID"));
   assert.equal(report.includes("SECRET_FRAGMENT"), false);
+});
+
+test("MCP exposes structured read-only scan tools and rejects paths outside its workspace", async () => {
+  const root = await makeWorkspace({
+    "package.json": JSON.stringify({ name: "mcp-fixture", engines: { node: "<1" } }),
+  });
+  const outside = await makeWorkspace({ "package.json": JSON.stringify({ name: "outside" }) });
+  const clientTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(process.cwd(), "dist", "cli.js"), "mcp", "--root", root],
+    cwd: process.cwd(),
+    stderr: "pipe",
+  });
+  const client = new Client({ name: "repoready-test", version: "1.0.0" });
+  let connected = false;
+
+  try {
+    await client.connect(clientTransport);
+    connected = true;
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ["get_finding_details", "scan_workspace"]);
+    assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint === true));
+
+    const scan = await client.callTool({ name: "scan_workspace", arguments: { root: "." } });
+    assert.equal(scan.isError, undefined);
+    assert.equal(scan.structuredContent.root, ".");
+    assert.ok(scan.structuredContent.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"));
+
+    const details = await client.callTool({
+      name: "get_finding_details",
+      arguments: { root: ".", code: "NODE_ENGINE_RANGE_MISMATCH" },
+    });
+    assert.equal(details.isError, undefined);
+    assert.equal(details.structuredContent.findings.length, 1);
+    assert.equal(details.structuredContent.findings[0].code, "NODE_ENGINE_RANGE_MISMATCH");
+
+    const traversal = await client.callTool({ name: "scan_workspace", arguments: { root: "../outside" } });
+    assert.equal(traversal.isError, true);
+    const absolutePath = await client.callTool({ name: "scan_workspace", arguments: { root: outside } });
+    assert.equal(absolutePath.isError, true);
+
+    if (process.platform !== "win32") {
+      const escapeLink = path.join(root, "outside-link");
+      await symlink(outside, escapeLink, "dir");
+      const symlinkEscape = await client.callTool({ name: "scan_workspace", arguments: { root: "outside-link" } });
+      assert.equal(symlinkEscape.isError, true);
+    }
+  } finally {
+    if (connected) await client.close();
+    else await clientTransport.close();
+  }
 });
 
 test("detects conflicting lockfiles and package-manager declarations", async () => {

@@ -5,7 +5,7 @@
 RepoReady is a Node.js CLI with no server or database. It reads a selected repository’s known configuration files, probes the active Node runtime and each available Python command, and returns one structured `ScanResult`.
 
 ```text
-CLI arguments
+CLI command or MCP tool
      │
      ▼
 scanWorkspace(root)
@@ -19,7 +19,8 @@ scanWorkspace(root)
       shared finding model
          ├── terminal
          ├── JSON
-         └── GitHub Actions summary/annotations
+         ├── GitHub Actions summary/annotations
+         └── MCP structured result over stdio
 ```
 
 ## Design rules
@@ -31,9 +32,9 @@ scanWorkspace(root)
 - Python version evidence names the command that produced it; the scanner does not infer which interpreter the project will invoke.
 - Unsupported version syntax is reported as unevaluated, not incorrectly classified as a mismatch.
 
-## Planned extension points
+## Integrations
 
-- **MCP adapter:** expose scan and finding-detail operations over local stdio, reusing the same core API.
+- **Codex MCP server:** expose `scan_workspace` and `get_finding_details` over local stdio, reusing the same core API and enforcing the configured workspace boundary.
 - **GitHub Action:** run the published CLI in a repository workflow, render the GitHub summary, and use no write token.
 - **Additional ecosystem checks:** add one bounded adapter at a time, with documentation and fixture-based acceptance cases.
 

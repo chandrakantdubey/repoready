@@ -17,7 +17,8 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now covers eight core behavior and safety cases; expand it with each new scanner feature.
+- Automated test suite now covers 14 core behavior, safety, and MCP integration cases; expand it with each new scanner feature.
+- The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
 
@@ -57,9 +58,9 @@ The improvement over environment managers is the workflow: RepoReady diagnoses t
 ### CLI contract (proposed)
 
 ```text
-npx repoready scan
-npx repoready scan --format json
-npx repoready scan --strict
+npx --yes repoready-env-check scan
+npx --yes repoready-env-check scan --format json
+npx --yes repoready-env-check scan --strict
 ```
 
 Default scans are read-only and do not run project scripts. A strict mode returns a failing exit code for configured blocking findings; advisory findings remain visible without failing CI. Exact severities and exit codes will be part of the product specification before implementation.
@@ -70,7 +71,7 @@ Default scans are read-only and do not run project scripts. A strict mode return
 
 - **Language/runtime:** TypeScript on Node.js. Target supported LTS releases at implementation time; as of this plan, Node.js 22, 24, and 26 are listed as LTS. Set the package engine range and CI matrix deliberately when the repository is initialized.
 - **Distribution:** One npm package with CLI and MCP entry points; no monorepo for the MVP.
-- **MCP:** Use the current stable TypeScript SDK and stdio transport for local Codex use. The SDK is a separate local process, not a remote service.
+- **MCP:** Use the TypeScript MCP v2 server package and stdio transport for local Codex use. The SDK is a separate local process, not a remote service; exact versions are pinned in `package-lock.json`.
 - **Configuration parsing:** Use maintained parsers for supported formats, selected at repository setup. Lock dependency versions and include representative fixtures.
 - **Documentation/demo:** Static documentation and sample output deployed with GitHub Pages.
 
@@ -87,7 +88,7 @@ src/
   mcp/          read-only MCP server tools
 ```
 
-Core checks should receive explicit inputs and return structured findings. Keep filesystem/process access in adapters so checks are easy to reason about and don’t quietly gain side effects. No database or server is needed.
+Core checks should receive explicit inputs and return structured findings. Keep filesystem/process access in adapters so checks are easy to reason about and don’t quietly gain side effects. No database or hosted server is needed; the Codex integration runs as a local stdio process.
 
 ### Safety and privacy rules
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { startRepoReadyMcpServer } from "./mcp.js";
 import { renderText, writeGitHubReport } from "./reporters.js";
 import { scanWorkspace } from "./scan.js";
 
@@ -12,12 +13,27 @@ function help(): string {
     "",
     "Usage:",
     "  repoready scan [--root <path>] [--format text|json|github] [--strict]",
+    "  repoready mcp --root <workspace>",
     "  repoready --help",
     "  repoready --version",
     "",
     "Default scans are read-only. They do not run project scripts or start containers.",
     "The .env file is never read; .env.example variable values are not reported.",
   ].join("\n");
+}
+
+function parseMcpRoot(args: string[]): string {
+  let root: string | undefined;
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] !== "--root") throw new Error(`Unknown MCP argument: ${args[index] ?? ""}`);
+    const next = args[index + 1];
+    if (!next || next.startsWith("--")) throw new Error("mcp --root requires a workspace path");
+    if (root !== undefined) throw new Error("mcp accepts only one --root workspace path");
+    root = next;
+    index += 1;
+  }
+  if (!root) throw new Error("mcp requires --root to explicitly select a workspace");
+  return path.resolve(root);
 }
 
 function parseArgs(args: string[]): { root: string; format: OutputFormat; strict: boolean } {
@@ -61,6 +77,11 @@ async function run(): Promise<number> {
   }
 
   const [command, ...options] = args;
+  if (command === "mcp") {
+    await startRepoReadyMcpServer(parseMcpRoot(options));
+    return 0;
+  }
+
   if (command !== "scan") {
     process.stderr.write(`${help()}\n`);
     return 2;
