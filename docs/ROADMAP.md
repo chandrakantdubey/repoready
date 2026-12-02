@@ -11,8 +11,8 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 34-case regression suite with temporary repository fixtures, environment-policy/suppression validation, cross-platform Python discovery and paths, published JSON Schema validation, and installed CLI-bin coverage
-- [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
+- [x] 36-case regression suite with 19 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
+- [x] Expand fixtures for clean repositories, supported mismatches, unsupported syntax, malformed files, missing tools, secret-shaped values, and symlink/path boundaries
 
 ## Integrations
 
