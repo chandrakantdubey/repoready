@@ -17,7 +17,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now covers seven core behavior and safety cases; expand it with each new scanner feature.
+- Automated test suite now covers eight core behavior and safety cases; expand it with each new scanner feature.
 
 ## 1. Product decision
 

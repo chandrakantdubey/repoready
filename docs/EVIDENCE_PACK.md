@@ -8,7 +8,7 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | Initial suite complete: 7 cases pass locally; full feature coverage is ongoing | [`test/scan.test.js`](../test/scan.test.js), [CI](https://github.com/chandrakantdubey/repoready/actions) |
+| Automated tests | Initial suite complete: 8 cases pass locally; full feature coverage is ongoing | [`test/scan.test.js`](../test/scan.test.js), [CI](https://github.com/chandrakantdubey/repoready/actions) |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
 | Live URL or runnable release with clear setup | Live Docs page deployed; runnable CLI release is still required | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
@@ -22,7 +22,7 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
 | Build | TypeScript CLI, finding schema, Node/Python/Compose checks, reporters, and semver range support | In progress |
-| Test | Seven Node test-runner cases cover engine ranges, package manager conflicts, secret-safe output, Compose parsing, and non-execution of project scripts | Initial suite passes; add cases with each feature |
+| Test | Eight Node test-runner cases cover engine ranges, package manager conflicts, secret-safe output, Compose parsing, and non-execution of project scripts | Initial suite passes; add cases with each feature |
 | Review | Manual source/safety review, review of official competition requirements, and CI review | In progress |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
 | Ship | Public repository and deployed Pages site; publish a runnable CLI release before final submission | In progress |

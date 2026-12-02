@@ -39,6 +39,17 @@ test("reports a Node.js engine range that excludes the active runtime", async ()
   assert.ok(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"));
 });
 
+test("evaluates semver unions and prerelease-aware ranges", async () => {
+  const major = Number(process.versions.node.split(".")[0]);
+  const range = `<1 || >=${major}.0.0-alpha.0 <${major + 1}.0.0`;
+  const root = await makeWorkspace({
+    "package.json": JSON.stringify({ name: "fixture", engines: { node: range } }),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"), false);
+  assert.equal(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_INVALID"), false);
+});
+
 test("reports invalid Node.js engine syntax instead of guessing", async () => {
   const root = await makeWorkspace({
     "package.json": JSON.stringify({ name: "fixture", engines: { node: "this is not semver" } }),
