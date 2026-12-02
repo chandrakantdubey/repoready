@@ -11,7 +11,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 16-case regression suite with temporary repository fixtures
+- [x] 17-case regression suite with temporary repository fixtures and installed CLI-bin coverage
 - [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
 
 ## Integrations

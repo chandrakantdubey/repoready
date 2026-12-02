@@ -11,10 +11,10 @@ npm install
 npm run build
 ```
 
-When the npm package is released, a global installation can use the shorter command shown below:
+After installing the versioned tarball from [GitHub Releases](https://github.com/chandrakantdubey/repoready/releases), you can register the shorter global command:
 
 ```sh
-npm install --global repoready-env-check
+npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz
 codex mcp add repoready -- repoready mcp --root /absolute/path/to/project
 ```
 

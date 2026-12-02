@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from "node:path";
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { startRepoReadyMcpServer } from "./mcp.js";
 import { renderText, writeGitHubReport } from "./reporters.js";
@@ -105,8 +106,8 @@ async function run(): Promise<number> {
   return blocking ? 1 : 0;
 }
 
-const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";
-const thisPath = fileURLToPath(import.meta.url);
+const invokedPath = process.argv[1] ? realpathSync(path.resolve(process.argv[1])) : "";
+const thisPath = realpathSync(fileURLToPath(import.meta.url));
 if (invokedPath === thisPath) {
   run().then((code) => {
     process.exitCode = code;

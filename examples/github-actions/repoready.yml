@@ -22,5 +22,8 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install RepoReady
+        run: npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz
+
       - name: Scan project setup
-        run: npx --yes repoready-env-check@0.1.0 scan --format github
+        run: repoready scan --format github

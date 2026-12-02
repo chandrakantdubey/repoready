@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { access, chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +25,18 @@ async function makeWorkspace(files) {
 
 after(async () => {
   await Promise.all([...temporaryRoots].map((root) => rm(root, { recursive: true, force: true })));
+});
+
+test("runs the CLI through the symlink used by global package bins", { skip: process.platform === "win32" }, async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "repoready-bin-test-"));
+  temporaryRoots.add(root);
+  const binLink = path.join(root, "repoready");
+  const cliPath = path.join(process.cwd(), "dist", "cli.js");
+  await symlink(cliPath, binLink, "file");
+
+  const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "0.1.0");
 });
 
 test("accepts a Node.js engine range that includes the active runtime", async () => {

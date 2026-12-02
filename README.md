@@ -16,16 +16,17 @@ npm test
 node dist/cli.js scan --root /path/to/your/project
 ```
 
-When the npm release is available:
+Install the published GitHub release artifact (replace `0.1.0` with the version you want):
 
 ```sh
-npx repoready-env-check scan --root /path/to/your/project
+npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz
+repoready scan --root /path/to/your/project
 ```
 
 The output includes a finding code, severity, evidence, and a next step. Use JSON for scripts:
 
 ```sh
-npx repoready-env-check scan --format json
+repoready scan --format json
 ```
 
 Use `--strict` to return a failing exit code when the scan finds warnings or errors. Without it, only errors fail the command.
@@ -71,7 +72,8 @@ See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Developm
 - Product: RepoReady
 - GitHub: [chandrakantdubey/repoready](https://github.com/chandrakantdubey/repoready)
 - Live docs/demo: [chandrakantdubey.github.io/repoready](https://chandrakantdubey.github.io/repoready/)
-- npm package: `repoready-env-check` (planned)
+- GitHub Releases: [download the CLI package](https://github.com/chandrakantdubey/repoready/releases) (first release in preparation)
+- npm package: `repoready-env-check` (not published yet)
 - License: MIT
 
 ## Development

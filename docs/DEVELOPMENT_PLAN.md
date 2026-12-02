@@ -3,7 +3,7 @@
 **Status:** Active project plan
 **Product name:** RepoReady
 **GitHub repository:** `chandrakantdubey/repoready`
-**npm package:** `repoready-env-check` (available when checked on 2026-12-02; recheck before first publish)
+**npm package:** `repoready-env-check` (not published as of 2026-12-02; npm registry returned 404)
 **Target:** A useful, public, solo-built release for the Build with Codex challenge
 **Workshop date:** 2026-11-15
 **Submission deadline:** 2026-12-15 (one month from the workshop date, as stated in the official challenge materials)
@@ -17,7 +17,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now covers 16 core behavior, safety, MCP, and GitHub Actions workflow/reporting cases; expand it with each new scanner feature.
+- Automated test suite now covers 17 core behavior, safety, MCP, GitHub Actions workflow/reporting, and installed-bin cases; expand it with each new scanner feature.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
@@ -57,11 +57,13 @@ The improvement over environment managers is the workflow: RepoReady diagnoses t
 
 ### CLI contract (proposed)
 
-```text
-npx --yes repoready-env-check scan
-npx --yes repoready-env-check scan --format json
-npx --yes repoready-env-check scan --strict
+```sh
+repoready scan --root /path/to/project
+repoready scan --root /path/to/project --format json
+repoready scan --root /path/to/project --strict
 ```
+
+Install the CLI from the versioned GitHub Release tarball; use the source checkout commands in the README while the release artifact is being prepared.
 
 Default scans are read-only and do not run project scripts. A strict mode returns a failing exit code for configured blocking findings; advisory findings remain visible without failing CI. Exact severities and exit codes will be part of the product specification before implementation.
 
@@ -70,7 +72,7 @@ Default scans are read-only and do not run project scripts. A strict mode return
 ### Stack
 
 - **Language/runtime:** TypeScript on Node.js. Target supported LTS releases at implementation time; as of this plan, Node.js 22, 24, and 26 are listed as LTS. Set the package engine range and CI matrix deliberately when the repository is initialized.
-- **Distribution:** One npm package with CLI and MCP entry points; no monorepo for the MVP.
+- **Distribution:** One npm package with CLI and MCP entry points; no monorepo for the MVP. For the initial runnable handoff, attach the npm tarball to a GitHub Release; publish to npm after trusted publishing is configured.
 - **MCP:** Use the TypeScript MCP v2 server package and stdio transport for local Codex use. The SDK is a separate local process, not a remote service; exact versions are pinned in `package-lock.json`.
 - **Configuration parsing:** Use maintained parsers for supported formats, selected at repository setup. Lock dependency versions and include representative fixtures.
 - **Documentation/demo:** Static documentation and sample output deployed with GitHub Pages.
@@ -242,7 +244,7 @@ The contest assigns the largest weight to lifecycle work and Codex/model discipl
 
 - Product focus is local developer setup diagnosis with Node.js, Python, Docker Compose, GitHub Actions, and Codex MCP.
 - The public repository `chandrakantdubey/repoready` is created and pushed.
-- `repoready` and `repoready-cli` are already published npm package names. `repoready-env-check` was available when checked; recheck before publishing because npm names can change.
+- `repoready` and `repoready-cli` are already published npm package names. `repoready-env-check` returned 404 from the npm registry when checked on 2026-12-02; confirm the name and trusted publisher configuration before an npm release.
 - The official form names the eight stages and states submission is due within one month of the workshop. Workshop date supplied by the user: November 15, 2026; calculated target deadline: December 15, 2026.
 - At release time, re-check Node.js LTS versions, MCP SDK guidance, and npm trusted-publishing requirements; lock exact dependency/action versions then.
 
