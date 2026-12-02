@@ -73,7 +73,7 @@ async function run(): Promise<number> {
     return 0;
   }
   if (args.includes("--version")) {
-    process.stdout.write("0.1.0\n");
+    process.stdout.write("0.2.0\n");
     return 0;
   }
 

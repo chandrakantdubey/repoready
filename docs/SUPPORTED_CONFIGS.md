@@ -2,10 +2,13 @@
 
 RepoReady reads a short allowlist of files from the selected project root. It does not recurse through subdirectories. A known configuration file that is itself a symlink is ignored. Unsupported files are left untouched and are not treated as errors.
 
+The optional [`.repoready.toml` version 1 environment policy](CONFIGURATION.md) can mark names required, optional, or ignored.
+
 ## Node.js
 
 | File | What RepoReady reads | Current limits |
 |---|---|---|
+| `.repoready.toml` | Version 1 `environment.required`, `environment.optional`, and `environment.ignore` lists | Only these keys are accepted. See [configuration policy](CONFIGURATION.md). |
 | `package.json` | JSON `engines.node` semver range and `packageManager` name | JSONC is not accepted. Only the manager name is compared; lockfile contents are not parsed. A manager without a recognized lockfile mapping may be reported as a mismatch. |
 | `.nvmrc`, `.node-version` | First line as a numeric version, optionally prefixed with `v` | Major, major/minor, and major/minor/patch pins are compared. Moving aliases such as `node` and `lts/*` are reported as not evaluated. |
 | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb` | Presence of known root-level lockfiles | Contents and lockfile versions are not validated. Multiple files and a declared-manager mismatch are reported. |

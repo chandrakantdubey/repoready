@@ -11,7 +11,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 20-case regression suite with temporary repository fixtures, published JSON Schema validation, and installed CLI-bin coverage
+- [x] 26-case regression suite with temporary repository fixtures, environment-policy validation, published JSON Schema validation, installed CLI-bin coverage, and a Windows-specific case
 - [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
 
 ## Integrations
@@ -24,8 +24,9 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 ## Product hardening
 
 - [x] Document supported files, parser limits, finding codes, and JSON result schema v1
+- [x] Required, optional, conditional, and ignored environment-variable policy in versioned TOML
 - [ ] Broader and explicit file-format support
-- [ ] Configurable ignore/optional-variable rules
+- [ ] Narrowly scoped finding suppressions
 - [ ] Cross-platform behavior and diagnostic accuracy review
 - [ ] Installation and troubleshooting documentation
 

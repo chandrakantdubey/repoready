@@ -8,7 +8,7 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | 20 cases pass locally; the new schema/contract coverage is awaiting the next CI matrix run | [`test/scan.test.js`](../test/scan.test.js), [previous nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46837417453) |
+| Automated tests | 26 cases: 25 pass on this platform and one Windows-specific case is skipped here; the updated matrix run is pending | [`test/scan.test.js`](../test/scan.test.js), [previous nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46839972731) |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
 | Live URL or runnable release with clear setup | Live Docs page and runnable CLI release are public; the release URL has been installed and smoke-tested | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [RepoReady 0.1.0 release](https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
@@ -21,8 +21,8 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 |---|---|---|
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
-| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, TOML/Compose parsing, reporters, the read-only Codex MCP server, and a copyable GitHub Actions workflow | In progress |
-| Test | Twenty Node test-runner cases cover Node/Python requirements, multi-interpreter detection, secret-safe output, Compose parsing, non-execution of project scripts, MCP stdio/workspace boundaries, GitHub annotation escaping, workflow permissions, installed CLI symlinks, JSON Schema v1, docs/code registry drift, and supported-file documentation | 20 pass locally; cross-platform run for these additions is pending |
+| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, versioned environment policy, TOML/Compose parsing, reporters, read-only Codex MCP server, and copyable GitHub Actions workflow | In progress |
+| Test | Twenty-six Node test-runner cases cover Node/Python requirements, required/optional/conditional/ignored environment policy, Windows case-insensitive variable names, invalid config fallback, secret-safe output, Compose parsing, non-execution of project scripts, MCP workspace boundaries, GitHub annotations, installed CLI symlinks, JSON Schema v1, docs/code registry drift, and supported-file documentation | 25 pass and one Windows-specific case is skipped locally; the nine-job matrix run is pending |
 | Review | Manual source/safety review, review of official competition requirements, install smoke test, and CI review | Install path and nine-job matrix reviewed; continue the broader product/privacy review |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
 | Ship | Public repository, deployed Pages site, and versioned CLI release with setup instructions and checksum | Complete: [RepoReady 0.1.0](https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0); installed from the public URL and verified |

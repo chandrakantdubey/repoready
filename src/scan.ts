@@ -8,6 +8,8 @@ import {
 import semver from "semver";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
+import { environmentNameKey, readRepoReadyConfig } from "./config.js";
+import type { EnvironmentPolicy } from "./config.js";
 import { readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
@@ -386,29 +388,59 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
   }
 }
 
-async function detectEnvironmentExample(root: string, findings: Finding[], environmentNames: Set<string>, projects: Set<string>): Promise<void> {
+async function detectEnvironmentExample(
+  root: string,
+  findings: Finding[],
+  environmentNames: Set<string>,
+  projects: Set<string>,
+  policy: EnvironmentPolicy,
+): Promise<void> {
   const relativePath = ".env.example";
   const text = await readRegularTextFile(root, relativePath);
-  if (text === undefined) return;
-  projects.add("Environment template");
-
-  const entries = text.split(/\r?\n/);
+  if (text !== undefined) projects.add("Environment template");
+  const entries = text?.split(/\r?\n/) ?? [];
+  const names = new Map<string, { evidence: string; file: string; line?: number }>();
   for (let index = 0; index < entries.length; index += 1) {
     const line = entries[index]?.trim() ?? "";
     if (!line || line.startsWith("#")) continue;
     const candidate = line.startsWith("export ") ? line.slice(7).trim() : line;
     const match = candidate.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=/);
     const name = match?.[1];
-    if (!name || environmentNames.has(name)) continue;
+    if (name) names.set(name, { evidence: `.env.example line ${index + 1}: ${name}=…`, file: relativePath, line: index + 1 });
+  }
+
+  for (const name of [...policy.required.values(), ...policy.optional.values()]) {
+    if (!names.has(name)) names.set(name, { evidence: `.repoready.toml declares ${name}`, file: ".repoready.toml" });
+  }
+
+  for (const [name, source] of names) {
+    const key = environmentNameKey(name);
+    if (environmentNames.has(key) || policy.ignored.has(key)) continue;
+    if (policy.required.has(key)) {
+      pushFinding(findings, {
+        code: "ENVIRONMENT_VARIABLE_REQUIRED",
+        severity: "error",
+        title: `Required environment variable ${name} is not set`,
+        detail: "The project marks this variable as required, but its name is absent from the current process environment. No variable values were read.",
+        evidence: `.repoready.toml environment.required: ${name}`,
+        recommendation: "Provide this variable through the appropriate local or CI environment, then rerun RepoReady. RepoReady checks presence only.",
+        file: ".repoready.toml",
+      });
+      continue;
+    }
+
+    const optional = policy.optional.has(key);
     pushFinding(findings, {
       code: "ENVIRONMENT_VARIABLE_NAME_MISSING",
       severity: "info",
-      title: `Environment variable ${name} is not set`,
-      detail: "The variable name is listed in .env.example but is absent from this process environment. No variable values were read.",
-      evidence: `.env.example line ${index + 1}: ${name}=…`,
-      recommendation: "Set this variable if it is required for the task you are running; mark optional values in project documentation.",
-      file: relativePath,
-      line: index + 1,
+      title: `${optional ? "Optional " : "Conditional "}environment variable ${name} is not set`,
+      detail: `The variable name is ${optional ? "marked optional in .repoready.toml" : "listed in .env.example without a required/optional policy"} and is absent from this process environment. No variable values were read.`,
+      evidence: optional ? `.repoready.toml environment.optional: ${name}` : source.evidence,
+      recommendation: optional
+        ? "Set this variable only for tasks that use it; optional variables do not block a scan."
+        : "Declare this variable required or optional in .repoready.toml, or set it if needed for the current task.",
+      file: optional ? ".repoready.toml" : source.file,
+      ...(!optional && source.line !== undefined ? { line: source.line } : {}),
     });
   }
 }
@@ -483,11 +515,15 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   const root = path.resolve(options.root);
   const findings: Finding[] = [];
   const projects = new Set<string>();
-  const environmentNames = new Set(options.environmentNames ?? Object.keys(process.env));
+  const environmentNames = new Set(Array.from(options.environmentNames ?? Object.keys(process.env), environmentNameKey));
+  const config = await readRepoReadyConfig(root);
+
+  if (config.present) projects.add("RepoReady configuration");
+  if (config.finding) findings.push(config.finding);
 
   await detectNodeProject(root, findings, projects);
   await detectPythonProject(root, findings, projects);
-  await detectEnvironmentExample(root, findings, environmentNames, projects);
+  await detectEnvironmentExample(root, findings, environmentNames, projects, config.policy);
   await detectCompose(root, findings, projects);
 
   if (projects.size === 0) {

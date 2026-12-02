@@ -12,7 +12,8 @@ scanWorkspace(root)
      ├── known-file readers (root-bounded, regular files only)
      ├── Node.js checks
      ├── Python checks
-     ├── environment-name check (.env.example only)
+     ├── versioned RepoReady configuration (.repoready.toml)
+     ├── environment-name policy check (.env.example and configured names)
      └── Docker Compose YAML check (parse only)
              │
              ▼
@@ -31,6 +32,7 @@ scanWorkspace(root)
 - External probes are fixed commands with a timeout and a reduced environment.
 - Python version evidence names the command that produced it; the scanner does not infer which interpreter the project will invoke.
 - Unsupported version syntax is reported as unevaluated, not incorrectly classified as a mismatch.
+- Invalid RepoReady policy is an explicit error; the scanner continues with default conditional environment-name behavior and does not apply partial policy.
 
 ## Integrations
 

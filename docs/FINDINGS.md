@@ -4,6 +4,7 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 
 | Code | Default severity | Evidence source | Meaning and recommended response |
 |---|---|---|---|
+| `REPOREADY_CONFIG_INVALID` | error | `.repoready.toml` | Configuration syntax or policy is invalid; correct it using the version 1 configuration guide. |
 | `NODE_PACKAGE_JSON_INVALID` | error | `package.json` | JSON parsing failed; correct the syntax. |
 | `NODE_MULTIPLE_LOCKFILES` | warning | Known root-level lockfiles | Multiple package-manager lockfiles are present; keep the intended manager’s lockfile. |
 | `NODE_PACKAGE_MANAGER_MISMATCH` | warning | `package.json`, detected lockfile | Declared manager differs from the first recognized lockfile; align the declaration and lockfile. |
@@ -21,7 +22,8 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 | `PYTHON_INTERPRETERS_DIFFER` | info | Fixed Python interpreter probes | Available Python commands select different versions; choose the project’s interpreter explicitly. |
 | `PYTHON_VERSION_MISMATCH` | warning | `.python-version`, interpreter probe | A Python command differs from the exact pin; use a matching command. |
 | `PYTHON_REQUIREMENT_MISMATCH` | warning | `pyproject.toml`, interpreter probe | A Python command is outside `requires-python`; use a supported interpreter. |
-| `ENVIRONMENT_VARIABLE_NAME_MISSING` | info | `.env.example`, process variable names | A template name is absent from the current process environment; set it only if needed for the task. |
+| `ENVIRONMENT_VARIABLE_NAME_MISSING` | info | `.env.example` or `.repoready.toml`, process variable names | An optional or conditional name is absent from the current process environment; set it only if needed for the task. |
+| `ENVIRONMENT_VARIABLE_REQUIRED` | error | `.repoready.toml`, process variable names | A name marked required is absent; provide it through the appropriate local or CI environment. |
 | `COMPOSE_SERVICES_MISSING` | warning | Recognized Compose YAML file | YAML has no top-level `services` mapping; add one or remove the misidentified file. |
 | `COMPOSE_SERVICES_EMPTY` | warning | Recognized Compose YAML file | `services` is empty; add a service or remove the unused file. |
 | `COMPOSE_CONFIG_PARSED` | info | Recognized Compose YAML file | YAML contains a non-empty service mapping; use Docker Compose validation for engine/interpolation checks. |

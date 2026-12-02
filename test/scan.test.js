@@ -37,7 +37,7 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
 
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.1.0");
+  assert.equal(result.stdout.trim(), "0.2.0");
 });
 
 test("scan results validate against the published JSON schema v1", async () => {
@@ -56,9 +56,9 @@ test("scan results validate against the published JSON schema v1", async () => {
 });
 
 test("finding registry documents every code emitted by the scanner", async () => {
-  const source = await readFile(path.join(process.cwd(), "src", "scan.ts"), "utf8");
+  const sources = await Promise.all(["scan.ts", "config.ts"].map((file) => readFile(path.join(process.cwd(), "src", file), "utf8")));
   const registry = await readFile(path.join(process.cwd(), "docs", "FINDINGS.md"), "utf8");
-  const sourceCodes = [...source.matchAll(/code:\s*"([A-Z][A-Z0-9_]+)"/g)].map((match) => match[1]);
+  const sourceCodes = sources.flatMap((source) => [...source.matchAll(/code:\s*"([A-Z][A-Z0-9_]+)"/g)].map((match) => match[1]));
   const documentedCodes = [...registry.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \|/gm)].map((match) => match[1]);
 
   assert.deepEqual([...new Set(documentedCodes)].sort(), [...new Set(sourceCodes)].sort());
@@ -68,6 +68,7 @@ test("finding registry documents every code emitted by the scanner", async () =>
 test("supported configuration guide lists every root-level file the scanner reads", async () => {
   const documentation = await readFile(path.join(process.cwd(), "docs", "SUPPORTED_CONFIGS.md"), "utf8");
   const supportedFiles = [
+    ".repoready.toml",
     "package.json",
     ".nvmrc",
     ".node-version",
@@ -88,6 +89,86 @@ test("supported configuration guide lists every root-level file the scanner read
   ];
 
   for (const file of supportedFiles) assert.ok(documentation.includes(`\`${file}\``), `missing documentation for ${file}`);
+});
+
+test("applies required, optional, conditional, and ignored environment policy without exposing values", async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 1\n[environment]\nrequired = [\"DATABASE_URL\"]\noptional = [\"PORT\"]\nignore = [\"LEGACY_FLAG\"]\n",
+    ".env.example": "DATABASE_URL=required-secret-value\nPORT=optional-secret-value\nLEGACY_FLAG=ignored-secret-value\nFEATURE_SWITCH=conditional-secret-value\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const required = result.findings.find((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED");
+  const missing = result.findings.filter((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING");
+  const report = JSON.stringify(result);
+
+  assert.equal(required?.severity, "error");
+  assert.ok(required?.evidence.includes("DATABASE_URL"));
+  assert.equal(missing.length, 2);
+  assert.ok(missing.some((item) => item.title.includes("Optional environment variable PORT")));
+  assert.ok(missing.some((item) => item.title.includes("Conditional environment variable FEATURE_SWITCH")));
+  assert.equal(report.includes("LEGACY_FLAG"), false);
+  assert.equal(report.includes("secret-value"), false);
+});
+
+test("ships a RepoReady TOML example accepted by the scanner", async () => {
+  const example = await readFile(path.join(process.cwd(), "examples", "repoready.toml"), "utf8");
+  const root = await makeWorkspace({ ".repoready.toml": example });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.equal(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID"), false);
+  assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"));
+});
+
+test("checks configured environment names even without an env template", async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 1\n[environment]\nrequired = [\"API_TOKEN\"]\noptional = [\"TRACE_ID\"]\nignore = [\"OLD_SETTING\"]\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: ["API_TOKEN", "OLD_SETTING"] });
+
+  assert.equal(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"), false);
+  assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING" && item.title.includes("TRACE_ID")));
+  assert.equal(result.findings.some((item) => JSON.stringify(item).includes("OLD_SETTING")), false);
+});
+
+test("matches environment variable names case-insensitively on Windows", { skip: process.platform !== "win32" }, async () => {
+  const root = await makeWorkspace({
+    ".env.example": "repoready_test_case=sample\n",
+    ".repoready.toml": "version = 1\n[environment]\nrequired = [\"repoready_test_case\"]\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: ["REPOREADY_TEST_CASE"] });
+
+  assert.equal(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING"), false);
+});
+
+test("rejects invalid environment policy and continues with conditional defaults", async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 1\n[environment]\nrequired = [\"PRIVATE_NAME\"]\noptional = [\"PRIVATE_NAME\"]\n",
+    ".env.example": "CONDITIONAL_NAME=private-template-value\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const report = JSON.stringify(result);
+
+  assert.ok(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID" && item.severity === "error"));
+  assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING" && item.title.includes("CONDITIONAL_NAME")));
+  assert.equal(report.includes("PRIVATE_NAME"), false);
+  assert.equal(report.includes("private-template-value"), false);
+});
+
+test("required environment policy fails the default CLI while optional policy stays non-blocking", async () => {
+  const requiredName = `REPOREADY_REQUIRED_${process.pid}_${Date.now()}`;
+  const optionalName = `REPOREADY_OPTIONAL_${process.pid}_${Date.now()}`;
+  const requiredRoot = await makeWorkspace({
+    ".repoready.toml": `version = 1\n[environment]\nrequired = [\"${requiredName}\"]\n`,
+  });
+  const optionalRoot = await makeWorkspace({
+    ".repoready.toml": `version = 1\n[environment]\noptional = [\"${optionalName}\"]\n`,
+  });
+  const cliPath = path.join(process.cwd(), "dist", "cli.js");
+  const requiredRun = spawnSync(process.execPath, [cliPath, "scan", "--root", requiredRoot, "--format", "json"], { encoding: "utf8" });
+  const optionalRun = spawnSync(process.execPath, [cliPath, "scan", "--root", optionalRoot, "--format", "json"], { encoding: "utf8" });
+
+  assert.equal(requiredRun.status, 1, requiredRun.stderr);
+  assert.equal(optionalRun.status, 0, optionalRun.stderr);
 });
 
 test("accepts a Node.js engine range that includes the active runtime", async () => {

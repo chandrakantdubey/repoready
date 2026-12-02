@@ -18,7 +18,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now covers 20 core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, documentation drift, and installed-bin cases; all pass locally, with the updated matrix run pending.
+- Automated test suite now has 26 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, environment policy, documentation drift, and installed-bin behavior. The Windows-specific case is skipped on other platforms; the updated matrix run is pending.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
@@ -123,7 +123,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 - Define the stable finding schema and severity/exit-code rules.
 - Detect Node.js and Python projects from documented metadata files.
 - Compare declared runtime versions with installed versions.
-- Evaluate complete npm semver engine ranges, detect package-manager/lockfile inconsistencies, and check environment-variable names against `.env.example` without reading values.
+- Evaluate complete npm semver engine ranges, detect package-manager/lockfile inconsistencies, and compare environment-variable names from `.env.example` and versioned `.repoready.toml` policy without reading values.
 - Build terminal and JSON reports with source paths and actionable guidance.
 
 **Milestone:** A developer can run the CLI against fixture repositories and understand real, evidence-backed findings.

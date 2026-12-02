@@ -16,10 +16,10 @@ npm test
 node dist/cli.js scan --root /path/to/your/project
 ```
 
-Install the published GitHub release artifact (replace `0.1.0` with the version you want):
+Install the RepoReady 0.2.0 GitHub release artifact:
 
 ```sh
-npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz
+npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.2.0/repoready-env-check-0.2.0.tgz
 repoready scan --root /path/to/your/project
 ```
 
@@ -37,11 +37,11 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 - Detect multiple Node.js lockfiles and a mismatch between `packageManager` and the lockfile.
 - Compare `.python-version` pins and PEP 440 `project.requires-python` specifiers from `pyproject.toml` with available Python interpreters.
 - Probe each available Python command separately: `python3` and `python` on macOS/Linux; `py -3`, `python`, and `python3` on Windows. Reports name the command and version, and do not guess which interpreter the project will invoke.
-- Compare variable **names** in `.env.example` with the current process environment. Values are not included in findings.
+- Compare variable **names** from `.env.example` and `.repoready.toml` with the current process environment. Mark names required, optional, conditional, or ignored; values are never included in findings.
 - Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
 - Render terminal, JSON, or GitHub Actions output.
 
-See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md), [finding code registry](docs/FINDINGS.md), and [JSON result schema v1](docs/SCAN_RESULT_V1.md) for exact file coverage, limitations, and the structured output contract.
+See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md), [environment policy configuration](docs/CONFIGURATION.md), [finding code registry](docs/FINDINGS.md), and [JSON result schema v1](docs/SCAN_RESULT_V1.md) for exact file coverage, limitations, and the structured output contract.
 
 ## Codex MCP
 

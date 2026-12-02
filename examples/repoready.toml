@@ -1,0 +1,6 @@
+version = 1
+
+[environment]
+required = ["DATABASE_URL"]
+optional = ["APP_PORT", "LOG_LEVEL"]
+ignore = ["OLD_EXPERIMENTAL_FLAG"]
