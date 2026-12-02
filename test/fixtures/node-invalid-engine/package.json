@@ -1,0 +1,4 @@
+{
+  "name": "repoready-fixture-node-invalid",
+  "engines": { "node": "not-a-semver-range" }
+}

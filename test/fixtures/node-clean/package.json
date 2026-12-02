@@ -1,0 +1,5 @@
+{
+  "name": "repoready-fixture-node-clean",
+  "engines": { "node": ">=22 <27" },
+  "packageManager": "npm@10.0.0"
+}

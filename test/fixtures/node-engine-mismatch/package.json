@@ -1,0 +1,4 @@
+{
+  "name": "repoready-fixture-node-mismatch",
+  "engines": { "node": "<1" }
+}

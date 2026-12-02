@@ -1,0 +1,252 @@
+{
+  "node-clean": {
+    "expected": [],
+    "cli": { "default": 0, "strict": 0 }
+  },
+  "node-runtime-mismatch": {
+    "expected": [
+      {
+        "code": "NODE_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".nvmrc",
+        "recommendationIncludes": "Switch to the repository’s declared Node.js version"
+      }
+    ],
+    "cli": { "default": 0, "strict": 1 }
+  },
+  "node-pin-conflict": {
+    "expected": [
+      {
+        "code": "NODE_PINS_CONFLICT",
+        "severity": "warning",
+        "file": null,
+        "recommendationIncludes": "Choose one version policy"
+      },
+      {
+        "code": "NODE_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".nvmrc",
+        "recommendationIncludes": "Switch to the repository’s declared Node.js version"
+      },
+      {
+        "code": "NODE_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".node-version",
+        "recommendationIncludes": "Switch to the repository’s declared Node.js version"
+      }
+    ],
+    "cli": { "default": 0, "strict": 1 }
+  },
+  "node-unsupported-pin": {
+    "expected": [
+      {
+        "code": "NODE_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".nvmrc",
+        "recommendationIncludes": "Keep using your version manager"
+      }
+    ]
+  },
+  "node-malformed-package": {
+    "expected": [
+      {
+        "code": "NODE_PACKAGE_JSON_INVALID",
+        "severity": "error",
+        "file": "package.json",
+        "recommendationIncludes": "Correct the JSON syntax"
+      }
+    ],
+    "forbiddenText": ["PRIVATE_JSON_FRAGMENT"],
+    "cli": { "default": 1, "strict": 1 }
+  },
+  "node-engine-mismatch": {
+    "expected": [
+      {
+        "code": "NODE_ENGINE_RANGE_MISMATCH",
+        "severity": "warning",
+        "file": "package.json",
+        "recommendationIncludes": "Switch to a Node.js version"
+      }
+    ],
+    "cli": { "default": 0, "strict": 1 }
+  },
+  "node-invalid-engine": {
+    "expected": [
+      {
+        "code": "NODE_ENGINE_RANGE_INVALID",
+        "severity": "error",
+        "file": "package.json",
+        "recommendationIncludes": "Correct the engines.node range"
+      }
+    ],
+    "cli": { "default": 1, "strict": 1 }
+  },
+  "node-lock-conflict": {
+    "expected": [
+      {
+        "code": "NODE_MULTIPLE_LOCKFILES",
+        "severity": "warning",
+        "file": null,
+        "recommendationIncludes": "Choose the package manager"
+      },
+      {
+        "code": "NODE_PACKAGE_MANAGER_MISMATCH",
+        "severity": "warning",
+        "file": "package.json",
+        "recommendationIncludes": "Keep the packageManager field"
+      }
+    ]
+  },
+  "python-unsupported-pin": {
+    "expected": [
+      {
+        "code": "PYTHON_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".python-version",
+        "recommendationIncludes": "Use an exact version"
+      }
+    ]
+  },
+  "python-unsupported-requirement": {
+    "requiresPython": true,
+    "allowAdditionalCodes": ["PYTHON_INTERPRETERS_DIFFER"],
+    "expected": [
+      {
+        "code": "PYTHON_REQUIREMENT_NOT_EVALUATED",
+        "severity": "info",
+        "file": "pyproject.toml",
+        "recommendationIncludes": "Review this requirement with the project’s Python packaging tools"
+      },
+      {
+        "code": "PYTHON_INTERPRETERS_DETECTED",
+        "severity": "info",
+        "file": null,
+        "recommendationIncludes": "Use the interpreter command that matches the project"
+      }
+    ],
+    "cli": { "default": 0, "strict": 0 }
+  },
+  "python-invalid-pyproject": {
+    "expected": [
+      {
+        "code": "PYTHON_PYPROJECT_INVALID",
+        "severity": "error",
+        "file": "pyproject.toml",
+        "recommendationIncludes": "Correct the TOML syntax"
+      }
+    ],
+    "forbiddenText": ["PRIVATE_PYPROJECT_FRAGMENT"]
+  },
+  "python-clean": {
+    "requiresPython": true,
+    "allowAdditionalCodes": ["PYTHON_INTERPRETERS_DIFFER"],
+    "expected": [
+      {
+        "code": "PYTHON_INTERPRETERS_DETECTED",
+        "severity": "info",
+        "file": null,
+        "recommendationIncludes": "Use the interpreter command that matches the project"
+      }
+    ],
+    "cli": { "default": 0, "strict": 0 }
+  },
+  "python-runtime-mismatch": {
+    "requiresPython": true,
+    "allowAdditionalCodes": ["PYTHON_INTERPRETERS_DIFFER"],
+    "expected": [
+      {
+        "code": "PYTHON_METADATA_CONFLICT",
+        "severity": "warning",
+        "file": ".python-version",
+        "recommendationIncludes": "Align the exact interpreter pin"
+      },
+      {
+        "code": "PYTHON_INTERPRETERS_DETECTED",
+        "severity": "info",
+        "file": null,
+        "recommendationIncludes": "Use the interpreter command that matches the project"
+      },
+      {
+        "code": "PYTHON_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".python-version",
+        "recommendationIncludes": "Use a Python command that resolves to the pinned version"
+      },
+      {
+        "code": "PYTHON_REQUIREMENT_MISMATCH",
+        "severity": "warning",
+        "file": "pyproject.toml",
+        "recommendationIncludes": "Use an interpreter that satisfies requires-python"
+      }
+    ],
+    "cli": { "default": 1, "strict": 1 }
+  },
+  "python-missing-runtime": {
+    "pythonRuntime": "missing",
+    "expected": [
+      {
+        "code": "PYTHON_NOT_FOUND",
+        "severity": "warning",
+        "file": ".python-version",
+        "recommendationIncludes": "Install or activate an interpreter supported by the project"
+      }
+    ],
+    "cli": { "default": 0, "strict": 1 }
+  },
+  "environment-redaction": {
+    "expected": [
+      {
+        "code": "ENVIRONMENT_VARIABLE_NAME_MISSING",
+        "severity": "info",
+        "file": ".env.example",
+        "recommendationIncludes": "Declare this variable"
+      }
+    ],
+    "expectedCounts": { "ENVIRONMENT_VARIABLE_NAME_MISSING": 2 },
+    "forbiddenText": ["synthetic-secret-value", "FAKE_API_CREDENTIAL"]
+  },
+  "compose-clean": {
+    "expected": [
+      {
+        "code": "COMPOSE_CONFIG_PARSED",
+        "severity": "info",
+        "file": "compose.yaml",
+        "recommendationIncludes": "Docker Compose’s own config validation"
+      }
+    ]
+  },
+  "compose-empty": {
+    "expected": [
+      {
+        "code": "COMPOSE_SERVICES_EMPTY",
+        "severity": "warning",
+        "file": "compose.yaml",
+        "recommendationIncludes": "Add at least one service"
+      }
+    ]
+  },
+  "compose-malformed": {
+    "expected": [
+      {
+        "code": "COMPOSE_YAML_INVALID",
+        "severity": "error",
+        "file": "compose.yaml",
+        "recommendationIncludes": "Correct the YAML syntax"
+      }
+    ],
+    "cli": { "default": 1, "strict": 1 },
+    "forbiddenText": ["PRIVATE_YAML_FRAGMENT"]
+  },
+  "config-invalid": {
+    "expected": [
+      {
+        "code": "REPOREADY_CONFIG_INVALID",
+        "severity": "error",
+        "file": ".repoready.toml",
+        "recommendationIncludes": "version 1 or version 2 format"
+      }
+    ],
+    "cli": { "default": 1, "strict": 1 },
+    "forbiddenText": ["PRIVATE_CONFIG_FRAGMENT"]
+  }
+}

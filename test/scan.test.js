@@ -29,6 +29,78 @@ after(async () => {
   await Promise.all([...temporaryRoots].map((root) => rm(root, { recursive: true, force: true })));
 });
 
+test("checked-in repository fixtures match their findings, redaction, and CLI contracts", async () => {
+  const fixturesRoot = path.join(process.cwd(), "test", "fixtures");
+  const manifest = JSON.parse(await readFile(path.join(fixturesRoot, "manifest.json"), "utf8"));
+  const cliPath = path.join(process.cwd(), "dist", "cli.js");
+
+  for (const [fixtureName, scenario] of Object.entries(manifest)) {
+    if (scenario.requiresPython && process.env.REPOREADY_CI_PYTHON !== "1") continue;
+    const root = path.join(fixturesRoot, fixtureName);
+    const previousPath = process.env.PATH;
+    const hidePython = scenario.pythonRuntime === "missing";
+    let result;
+    try {
+      if (hidePython) process.env.PATH = "";
+      result = await scanWorkspace({ root, environmentNames: [] });
+    } finally {
+      if (previousPath === undefined) delete process.env.PATH;
+      else process.env.PATH = previousPath;
+    }
+
+    const expectedCounts = new Map();
+    for (const expected of scenario.expected) {
+      expectedCounts.set(expected.code, (expectedCounts.get(expected.code) ?? 0) + 1);
+      assert.ok(result.findings.some((finding) =>
+        finding.code === expected.code &&
+        finding.severity === expected.severity &&
+        (finding.file ?? null) === expected.file &&
+        finding.recommendation.includes(expected.recommendationIncludes)
+      ), fixtureName + " is missing the expected " + expected.code + " finding");
+    }
+    for (const [code, count] of Object.entries(scenario.expectedCounts ?? {})) expectedCounts.set(code, count);
+
+    const actualCounts = new Map();
+    for (const finding of result.findings) actualCounts.set(finding.code, (actualCounts.get(finding.code) ?? 0) + 1);
+    for (const finding of result.findings) {
+      if (!expectedCounts.has(finding.code)) continue;
+      assert.ok(scenario.expected.some((expected) =>
+        expected.code === finding.code &&
+        expected.severity === finding.severity &&
+        (finding.file ?? null) === expected.file &&
+        finding.recommendation.includes(expected.recommendationIncludes)
+      ), fixtureName + " has incorrect details for " + finding.code);
+    }
+    if (scenario.allowAdditionalCodes) {
+      for (const [code, count] of expectedCounts) assert.ok((actualCounts.get(code) ?? 0) >= count, fixtureName + " count for " + code);
+      for (const code of actualCounts.keys()) {
+        assert.ok(expectedCounts.has(code) || scenario.allowAdditionalCodes.includes(code), fixtureName + " unexpected finding " + code);
+      }
+    } else {
+      assert.deepEqual(Object.fromEntries([...actualCounts].sort()), Object.fromEntries([...expectedCounts].sort()), fixtureName + " finding counts");
+    }
+
+    const report = JSON.stringify(result);
+    for (const forbidden of scenario.forbiddenText ?? []) {
+      assert.equal(report.includes(forbidden), false, fixtureName + " report leaked " + forbidden);
+    }
+
+    if (scenario.cli) {
+      for (const mode of ["default", "strict"]) {
+        const args = [cliPath, "scan", "--root", root, "--format", "json"];
+        if (mode === "strict") args.push("--strict");
+        const env = hidePython ? { ...process.env, PATH: "" } : process.env;
+        const cli = spawnSync(process.execPath, args, { encoding: "utf8", env });
+        assert.equal(cli.status, scenario.cli[mode], fixtureName + " " + mode + " CLI exit: " + cli.stderr);
+        const cliReport = JSON.parse(cli.stdout);
+        for (const forbidden of scenario.forbiddenText ?? []) {
+          assert.equal(JSON.stringify(cliReport).includes(forbidden), false, fixtureName + " CLI leaked " + forbidden);
+        }
+      }
+    }
+  }
+});
+
 test("runs the CLI through the symlink used by global package bins", { skip: process.platform === "win32" }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "repoready-bin-test-"));
   temporaryRoots.add(root);
@@ -236,15 +308,15 @@ test("matches environment variable names case-sensitively on macOS and Linux", {
 });
 
 test("discovers CI Python and preserves version-source file paths across platforms", { skip: process.env.REPOREADY_CI_PYTHON !== "1" }, async () => {
-  const root = await makeWorkspace({
-    ".python-version": "0.0.0\n",
-    "pyproject.toml": "[project]\nrequires-python = '>=99'\n",
-  });
-  const result = await scanWorkspace({ root, environmentNames: [] });
+  const fixturesRoot = path.join(process.cwd(), "test", "fixtures");
+  const clean = await scanWorkspace({ root: path.join(fixturesRoot, "python-clean"), environmentNames: [] });
+  const result = await scanWorkspace({ root: path.join(fixturesRoot, "python-runtime-mismatch"), environmentNames: [] });
   const discovered = result.findings.find((item) => item.code === "PYTHON_INTERPRETERS_DETECTED");
   const pinMismatches = result.findings.filter((item) => item.code === "PYTHON_VERSION_MISMATCH");
   const requirementMismatches = result.findings.filter((item) => item.code === "PYTHON_REQUIREMENT_MISMATCH");
 
+  assert.equal(clean.findings.some((item) => item.severity === "warning" || item.severity === "error"), false);
+  assert.ok(clean.findings.some((item) => item.code === "PYTHON_INTERPRETERS_DETECTED"));
   assert.ok(discovered);
   assert.match(discovered.evidence, /Python \d+\.\d+/);
   assert.ok(pinMismatches.length > 0);
@@ -252,6 +324,19 @@ test("discovers CI Python and preserves version-source file paths across platfor
   assert.ok(requirementMismatches.length > 0);
   assert.ok(requirementMismatches.every((item) => item.file === "pyproject.toml"));
   assert.equal(result.findings.some((item) => item.code === "PYTHON_NOT_FOUND"), false);
+});
+
+test("does not follow a symlinked metadata file outside the workspace", { skip: process.platform === "win32" }, async () => {
+  const root = await makeWorkspace({});
+  const outside = await makeWorkspace({
+    "package.json": JSON.stringify({ name: "outside-workspace", engines: { node: "<1" } }),
+  });
+  await symlink(path.join(outside, "package.json"), path.join(root, "package.json"), "file");
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.ok(result.findings.some((item) => item.code === "NO_SUPPORTED_PROJECT_FOUND"));
+  assert.equal(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"), false);
+  assert.equal(JSON.stringify(result).includes("outside-workspace"), false);
 });
 
 test("rejects invalid environment policy and continues with conditional defaults", async () => {
