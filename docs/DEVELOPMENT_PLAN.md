@@ -140,7 +140,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 
 ### Milestone 4 — Harden, release, and submit
 
-- Verify typechecking/build and automated fixture checks on Linux, macOS, and Windows, and on the supported Node.js LTS matrix. Keep Docker-specific checks in a suitable Linux CI job.
+- Verify typechecking/build and automated fixture checks on Linux, macOS, and Windows, and on the supported Node.js LTS matrix. Install Python 3.12 on each runner for the real interpreter discovery/path acceptance test. Keep Docker-specific checks in a suitable Linux CI job.
 - Review privacy, path handling, process spawning, output redaction, and behavior on malformed or unsupported files.
 - Finalize README, install instructions, demo walkthrough, known limitations, and screenshots or short capture for the submission.
 - Deploy the static docs/demo site to GitHub Pages.

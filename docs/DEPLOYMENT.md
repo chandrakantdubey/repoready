@@ -38,7 +38,7 @@ npm currently requires a recent npm CLI and Node.js runtime for trusted publishi
 
 ## GitHub Pages
 
-The `pages.yml` workflow deploys the static `site/` directory. Select **GitHub Actions** as the Pages source in repository settings if the workflow does not enable it automatically. The demo uses static sample data only; user scans are never sent to the site.
+The `pages.yml` workflow packages the static `site/` directory in a build job and deploys it in a dependent job after the artifact upload completes. Select **GitHub Actions** as the Pages source in repository settings if the workflow does not enable it automatically. The demo uses static sample data only; user scans are never sent to the site.
 
 ## Release recovery
 

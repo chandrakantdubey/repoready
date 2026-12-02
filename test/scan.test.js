@@ -226,6 +226,34 @@ test("matches environment variable names case-insensitively on Windows", { skip:
   assert.ok(optionalFindings[0]?.title.includes("Optional environment variable repoready_test_case"));
 });
 
+test("matches environment variable names case-sensitively on macOS and Linux", { skip: process.platform === "win32" }, async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 1\n[environment]\nrequired = [\"REPOREADY_CASE_TEST\"]\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: ["repoready_case_test"] });
+
+  assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"));
+});
+
+test("discovers CI Python and preserves version-source file paths across platforms", { skip: process.env.REPOREADY_CI_PYTHON !== "1" }, async () => {
+  const root = await makeWorkspace({
+    ".python-version": "0.0.0\n",
+    "pyproject.toml": "[project]\nrequires-python = '>=99'\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const discovered = result.findings.find((item) => item.code === "PYTHON_INTERPRETERS_DETECTED");
+  const pinMismatches = result.findings.filter((item) => item.code === "PYTHON_VERSION_MISMATCH");
+  const requirementMismatches = result.findings.filter((item) => item.code === "PYTHON_REQUIREMENT_MISMATCH");
+
+  assert.ok(discovered);
+  assert.match(discovered.evidence, /Python \d+\.\d+/);
+  assert.ok(pinMismatches.length > 0);
+  assert.ok(pinMismatches.every((item) => item.file === ".python-version"));
+  assert.ok(requirementMismatches.length > 0);
+  assert.ok(requirementMismatches.every((item) => item.file === "pyproject.toml"));
+  assert.equal(result.findings.some((item) => item.code === "PYTHON_NOT_FOUND"), false);
+});
+
 test("rejects invalid environment policy and continues with conditional defaults", async () => {
   const root = await makeWorkspace({
     ".repoready.toml": "version = 1\n[environment]\nrequired = [\"PRIVATE_NAME\"]\noptional = [\"PRIVATE_NAME\"]\n",
@@ -458,6 +486,29 @@ test("example GitHub workflow uses pull_request and read-only permissions", asyn
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.match(workflow.jobs.repoready.steps.at(-1).run, /--format github/);
   assert.doesNotMatch(source, /pull_request_target|secrets\./);
+});
+
+test("CI acceptance matrix installs Python 3.12 on every supported operating system", async () => {
+  const workflowText = await readFile(path.join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
+  const workflow = parseYaml(workflowText);
+  const build = workflow.jobs.build;
+  const steps = build.steps;
+  const pythonSetup = steps.find((step) => step.uses === "actions/setup-python@v7");
+  const testStep = steps.find((step) => step.run === "npm test");
+
+  assert.deepEqual(build.strategy.matrix.os, ["ubuntu-latest", "macos-latest", "windows-latest"]);
+  assert.deepEqual(build.strategy.matrix.node, [22, 24, 26]);
+  assert.equal(pythonSetup?.with?.["python-version"], "3.12");
+  assert.equal(testStep?.env?.REPOREADY_CI_PYTHON, "1");
+});
+
+test("Pages deployment waits for the site artifact upload job", async () => {
+  const workflowText = await readFile(path.join(process.cwd(), ".github", "workflows", "pages.yml"), "utf8");
+  const workflow = parseYaml(workflowText);
+
+  assert.equal(workflow.jobs.build.steps.some((step) => step.uses === "actions/upload-pages-artifact@v4"), true);
+  assert.deepEqual(workflow.jobs.deploy.needs, "build");
+  assert.equal(workflow.jobs.deploy.steps.some((step) => step.uses === "actions/deploy-pages@v4"), true);
 });
 
 test("detects conflicting lockfiles and package-manager declarations", async () => {
