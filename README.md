@@ -55,6 +55,7 @@ See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Developm
 
 - Product: RepoReady
 - GitHub: [chandrakantdubey/repoready](https://github.com/chandrakantdubey/repoready)
+- Live docs/demo: [chandrakantdubey.github.io/repoready](https://chandrakantdubey.github.io/repoready/)
 - npm package: `repoready-env-check` (planned)
 - License: MIT
 
