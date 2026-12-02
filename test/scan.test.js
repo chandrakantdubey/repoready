@@ -138,6 +138,16 @@ test("matches environment variable names case-insensitively on Windows", { skip:
   const result = await scanWorkspace({ root, environmentNames: ["REPOREADY_TEST_CASE"] });
 
   assert.equal(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING"), false);
+
+  const optionalRoot = await makeWorkspace({
+    ".env.example": "REPOREADY_TEST_CASE=sample\n",
+    ".repoready.toml": "version = 1\n[environment]\noptional = [\"repoready_test_case\"]\n",
+  });
+  const optionalResult = await scanWorkspace({ root: optionalRoot, environmentNames: [] });
+  const optionalFindings = optionalResult.findings.filter((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING");
+
+  assert.equal(optionalFindings.length, 1);
+  assert.ok(optionalFindings[0]?.title.includes("Optional environment variable repoready_test_case"));
 });
 
 test("rejects invalid environment policy and continues with conditional defaults", async () => {

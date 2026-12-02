@@ -399,23 +399,27 @@ async function detectEnvironmentExample(
   const text = await readRegularTextFile(root, relativePath);
   if (text !== undefined) projects.add("Environment template");
   const entries = text?.split(/\r?\n/) ?? [];
-  const names = new Map<string, { evidence: string; file: string; line?: number }>();
+  const names = new Map<string, { name: string; evidence: string; file: string; line?: number }>();
   for (let index = 0; index < entries.length; index += 1) {
     const line = entries[index]?.trim() ?? "";
     if (!line || line.startsWith("#")) continue;
     const candidate = line.startsWith("export ") ? line.slice(7).trim() : line;
     const match = candidate.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=/);
     const name = match?.[1];
-    if (name) names.set(name, { evidence: `.env.example line ${index + 1}: ${name}=…`, file: relativePath, line: index + 1 });
+    if (name) {
+      const key = environmentNameKey(name);
+      names.set(key, { name, evidence: `.env.example line ${index + 1}: ${name}=…`, file: relativePath, line: index + 1 });
+    }
   }
 
   for (const name of [...policy.required.values(), ...policy.optional.values()]) {
-    if (!names.has(name)) names.set(name, { evidence: `.repoready.toml declares ${name}`, file: ".repoready.toml" });
+    const key = environmentNameKey(name);
+    if (!names.has(key)) names.set(key, { name, evidence: `.repoready.toml declares ${name}`, file: ".repoready.toml" });
   }
 
-  for (const [name, source] of names) {
-    const key = environmentNameKey(name);
+  for (const [key, source] of names) {
     if (environmentNames.has(key) || policy.ignored.has(key)) continue;
+    const name = policy.required.get(key) ?? policy.optional.get(key) ?? source.name;
     if (policy.required.has(key)) {
       pushFinding(findings, {
         code: "ENVIRONMENT_VARIABLE_REQUIRED",
