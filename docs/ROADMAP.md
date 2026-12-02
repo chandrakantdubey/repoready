@@ -19,7 +19,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] GitHub Actions onboarding docs and sample workflow
 - [x] Read-only local MCP server for Codex with workspace boundary checks
 - [x] Initial static product page and sample report deployed to GitHub Pages
-- [ ] Complete end-user install/setup guide and wire it to the released CLI
+- [x] Complete end-user install/setup guide and wire it to the released CLI
 
 ## Product hardening
 
@@ -33,5 +33,5 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 
 - [ ] Confirm npm package name and trusted publisher configuration
 - [ ] Publish first npm release with provenance
-- [ ] Publish the documentation/demo site
+- [x] Publish the documentation/demo site
 - [ ] Complete the Build with Codex Evidence Pack and submission

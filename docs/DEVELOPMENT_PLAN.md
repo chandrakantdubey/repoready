@@ -14,6 +14,7 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
+- Runnable CLI release published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0>. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
