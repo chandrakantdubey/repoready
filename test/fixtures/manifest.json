@@ -179,7 +179,7 @@
         "recommendationIncludes": "Use an interpreter that satisfies requires-python"
       }
     ],
-    "cli": { "default": 1, "strict": 1 }
+    "cli": { "default": 0, "strict": 1 }
   },
   "python-missing-runtime": {
     "pythonRuntime": "missing",
