@@ -6,13 +6,13 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 
 - [x] Public product plan and safety boundaries
 - [x] CLI foundation and shared finding model
-- [x] Node.js and Python runtime checks
+- [x] Node.js runtime checks and Python PEP 440 interpreter checks
 - [x] Package-manager/lockfile consistency check
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] Baseline 8-case regression suite with temporary repository fixtures
-- [ ] Expand fixtures for Python variants, clean repositories, symlinks, and unsupported configuration
+- [x] 13-case regression suite with temporary repository fixtures
+- [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
 
 ## Integrations
 

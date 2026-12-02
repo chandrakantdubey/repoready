@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { access, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { scanWorkspace } from "../dist/scan.js";
+import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
 
 const temporaryRoots = new Set();
 
@@ -56,6 +56,63 @@ test("reports invalid Node.js engine syntax instead of guessing", async () => {
   });
   const result = await scanWorkspace({ root, environmentNames: [] });
   assert.ok(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_INVALID"));
+});
+
+test("evaluates Python requirements with PEP 440 compatible and wildcard specifiers", () => {
+  assert.equal(evaluatePythonRequirement("3.10.8", "~=3.10.0"), true);
+  assert.equal(evaluatePythonRequirement("3.11.0", "~=3.10.0"), false);
+  assert.equal(evaluatePythonRequirement("3.12.2", ">=3.10,!=3.11.*"), true);
+  assert.equal(evaluatePythonRequirement("3.11.7", ">=3.10,!=3.11.*"), false);
+});
+
+test("leaves invalid Python requirement syntax unevaluated", () => {
+  assert.equal(evaluatePythonRequirement("3.12.0", ">>3.10"), undefined);
+});
+
+test("reads requires-python from the project table and reports conflicting metadata", async () => {
+  const root = await makeWorkspace({
+    ".python-version": "0.0.0\n",
+    "pyproject.toml": "[tool.example]\nrequires-python = '<99'\n\n[project]\nrequires-python = '>=1.0'\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.ok(result.findings.some((item) => item.code === "PYTHON_METADATA_CONFLICT"));
+  assert.equal(result.findings.some((item) => item.code === "PYTHON_REQUIREMENT_NOT_EVALUATED"), false);
+});
+
+test("reports each Python command independently when commands resolve to different versions", { skip: process.platform === "win32" }, async () => {
+  const root = await makeWorkspace({ ".python-version": "3.11.0\n" });
+  const bin = path.join(root, "fake-bin");
+  await mkdir(bin);
+  for (const [name, version] of [["python3", "3.11.0"], ["python", "3.10.0"]]) {
+    const executable = path.join(bin, name);
+    await writeFile(executable, `#!/bin/sh\nprintf 'Python ${version}\\n'\n`, "utf8");
+    await chmod(executable, 0o755);
+  }
+
+  const originalPath = process.env.PATH;
+  try {
+    process.env.PATH = bin;
+    const result = await scanWorkspace({ root, environmentNames: [] });
+    const discovery = result.findings.find((item) => item.code === "PYTHON_INTERPRETERS_DETECTED");
+    assert.equal(discovery?.evidence, "python3: Python 3.11.0; python: Python 3.10.0");
+    assert.ok(result.findings.some((item) => item.code === "PYTHON_INTERPRETERS_DIFFER"));
+    const mismatches = result.findings.filter((item) => item.code === "PYTHON_VERSION_MISMATCH");
+    assert.equal(mismatches.length, 1);
+    assert.match(mismatches[0]?.evidence ?? "", /python: Python 3\.10\.0/);
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+  }
+});
+
+test("reports malformed pyproject TOML without exposing parser snippets", async () => {
+  const root = await makeWorkspace({
+    "pyproject.toml": "[project\nrequires-python = 'SECRET_FRAGMENT'\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const report = JSON.stringify(result);
+  assert.ok(result.findings.some((item) => item.code === "PYTHON_PYPROJECT_INVALID"));
+  assert.equal(report.includes("SECRET_FRAGMENT"), false);
 });
 
 test("detects conflicting lockfiles and package-manager declarations", async () => {

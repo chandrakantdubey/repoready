@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-RepoReady is a Node.js CLI with no server or database. It reads a selected repository’s known configuration files, probes the active Node runtime and Python version, and returns one structured `ScanResult`.
+RepoReady is a Node.js CLI with no server or database. It reads a selected repository’s known configuration files, probes the active Node runtime and each available Python command, and returns one structured `ScanResult`.
 
 ```text
 CLI arguments
@@ -28,6 +28,7 @@ scanWorkspace(root)
 - Reporters consume the same findings so terminal, JSON, and CI cannot disagree about the underlying result.
 - File access is explicit. The scanner does not recurse through the repository.
 - External probes are fixed commands with a timeout and a reduced environment.
+- Python version evidence names the command that produced it; the scanner does not infer which interpreter the project will invoke.
 - Unsupported version syntax is reported as unevaluated, not incorrectly classified as a mismatch.
 
 ## Planned extension points

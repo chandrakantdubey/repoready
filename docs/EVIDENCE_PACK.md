@@ -8,7 +8,7 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | Initial suite complete: 8 cases pass locally; full feature coverage is ongoing | [`test/scan.test.js`](../test/scan.test.js), [CI](https://github.com/chandrakantdubey/repoready/actions) |
+| Automated tests | 13 cases pass locally; broader fixture and platform coverage is ongoing | [`test/scan.test.js`](../test/scan.test.js), [CI](https://github.com/chandrakantdubey/repoready/actions) |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
 | Live URL or runnable release with clear setup | Live Docs page deployed; runnable CLI release is still required | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
@@ -21,8 +21,8 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 |---|---|---|
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
-| Build | TypeScript CLI, finding schema, Node/Python/Compose checks, reporters, and semver range support | In progress |
-| Test | Eight Node test-runner cases cover engine ranges, package manager conflicts, secret-safe output, Compose parsing, and non-execution of project scripts | Initial suite passes; add cases with each feature |
+| Build | TypeScript CLI, finding schema, Node semver checks, Python PEP 440 checks, TOML/Compose parsing, and reporters | In progress |
+| Test | Thirteen Node test-runner cases cover Node and Python version ranges, multi-interpreter detection, metadata conflicts, secret-safe output, Compose parsing, and non-execution of project scripts | 13 pass locally; platform CI pending for this change |
 | Review | Manual source/safety review, review of official competition requirements, and CI review | In progress |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
 | Ship | Public repository and deployed Pages site; publish a runnable CLI release before final submission | In progress |
@@ -37,6 +37,7 @@ For each meaningful session, record the capabilities used and link the output. E
 - Terminal commands for dependency installation, typechecking, building, and running the test suite.
 - Git and GitHub CLI for repository history, issues, workflows, and deployment setup.
 - GitHub Actions CI and Pages deployment evidence.
+- npm registry and upstream documentation research to select a PEP 440 parser compatible with the project’s Node.js range.
 
 Record the task, files/commits, checks run, actual outcome, and human review. Do not include private chain-of-thought or confidential data.
 
@@ -45,6 +46,7 @@ Record the task, files/commits, checks run, actual outcome, and human review. Do
 | Date | Work | Model | Reasoning effort | Evidence |
 |---|---|---|---|---|
 | 2026-12-02 | Repository setup, competition compliance review, semver support, and baseline tests | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commits](https://github.com/chandrakantdubey/repoready/commits/main), [tests](../test/scan.test.js) |
+| 2026-12-02 | Python PEP 440/TOML checks, per-command interpreter discovery, five additional regression cases, and documentation | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | Local changes pending commit and cross-platform CI |
 
 For future sessions, record the model and effort label shown by the Codex UI. If the interface does not expose one, say so rather than guessing.
 

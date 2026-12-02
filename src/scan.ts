@@ -1,6 +1,12 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import {
+  satisfies as pythonVersionSatisfies,
+  valid as validPythonVersion,
+  validRange as validPythonRange,
+} from "@renovatebot/pep440";
 import semver from "semver";
+import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
 import { readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
@@ -39,43 +45,13 @@ function compareVersions(left: VersionParts, right: VersionParts): number {
   return 0;
 }
 
-function parsePythonRequirement(source: string): ((version: VersionParts) => boolean) | undefined {
-  const parts = source.split(",").map((item) => item.trim()).filter(Boolean);
-  if (parts.length === 0) return undefined;
-  const tests: Array<(version: VersionParts) => boolean> = [];
-
-  for (const part of parts) {
-    const match = part.match(/^(===|==|!=|>=|<=|>|<)\s*v?(\d+(?:\.\d+){0,2})(\.\*)?$/);
-    if (!match) return undefined;
-    const operator = match[1];
-    const expected = versionParts(match[2] ?? "");
-    if (!expected || !operator) return undefined;
-    const wildcard = match[3] !== undefined;
-
-    tests.push((actual) => {
-      const comparison = compareVersions(actual, expected);
-      switch (operator) {
-        case ">=": return comparison >= 0;
-        case "<=": return comparison <= 0;
-        case ">": return comparison > 0;
-        case "<": return comparison < 0;
-        case "==":
-        case "===":
-          return wildcard
-            ? actual.major === expected.major && (expected.minor === undefined || actual.minor === expected.minor)
-            : expected.patch === undefined
-              ? actual.major === expected.major && (expected.minor === undefined || actual.minor === expected.minor)
-              : comparison === 0;
-        case "!=":
-          return expected.patch === undefined
-            ? actual.major !== expected.major || (expected.minor !== undefined && actual.minor !== expected.minor)
-            : comparison !== 0;
-        default: return false;
-      }
-    });
+export function evaluatePythonRequirement(version: string, requirement: string): boolean | undefined {
+  if (!validPythonRange(requirement)) return undefined;
+  try {
+    return pythonVersionSatisfies(version, requirement);
+  } catch {
+    return undefined;
   }
-
-  return (version) => tests.every((test) => test(version));
 }
 
 function pushFinding(findings: Finding[], finding: Finding): void {
@@ -231,22 +207,42 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
   }
 }
 
-function probePython(): string | undefined {
-  const candidates = process.platform === "win32" ? ["python", "py"] : ["python3", "python"];
+interface PythonInterpreter {
+  source: string;
+  version: string;
+}
+
+function probePython(): PythonInterpreter[] {
+  const candidates = process.platform === "win32"
+    ? [
+      { source: "py -3", command: "py", args: ["-3", "--version"] },
+      { source: "python", command: "python", args: ["--version"] },
+      { source: "python3", command: "python3", args: ["--version"] },
+    ]
+    : [
+      { source: "python3", command: "python3", args: ["--version"] },
+      { source: "python", command: "python", args: ["--version"] },
+    ];
   const probeEnvironment: NodeJS.ProcessEnv = {};
   for (const name of ["PATH", "SystemRoot", "WINDIR", "PATHEXT"]) {
     const value = process.env[name];
     if (value !== undefined) probeEnvironment[name] = value;
   }
-  for (const command of candidates) {
-    const args = command === "py" ? ["-3", "--version"] : ["--version"];
-    const result = spawnSync(command, args, { encoding: "utf8", timeout: 2_000, windowsHide: true, env: probeEnvironment });
+  const found: PythonInterpreter[] = [];
+  for (const candidate of candidates) {
+    const result = spawnSync(candidate.command, candidate.args, {
+      encoding: "utf8",
+      timeout: 2_000,
+      maxBuffer: 1_024,
+      windowsHide: true,
+      env: probeEnvironment,
+    });
     if (result.error || result.status !== 0) continue;
     const output = `${result.stdout ?? ""} ${result.stderr ?? ""}`.trim();
-    const match = output.match(/Python\s+(\d+\.\d+(?:\.\d+)?)/i);
-    if (match?.[1]) return match[1];
+    const match = output.match(/Python\s+(\d+(?:\.\d+){1,3}[a-zA-Z0-9.+-]*)/i);
+    if (match?.[1] && validPythonVersion(match[1])) found.push({ source: candidate.source, version: match[1] });
   }
-  return undefined;
+  return found;
 }
 
 async function detectPythonProject(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
@@ -276,64 +272,117 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
     }
   }
 
+  let requirement: string | undefined;
   if (pyprojectText !== undefined) {
-    const match = pyprojectText.match(/^\s*requires-python\s*=\s*["']([^"']+)["']/m);
-    const requirement = match?.[1];
-    if (requirement) {
-      const currentPython = probePython();
-      const parsedRequirement = parsePythonRequirement(requirement);
-      if (currentPython && parsedRequirement) {
-        const actual = versionParts(currentPython);
-        if (actual && !parsedRequirement(actual)) {
-          pushFinding(findings, {
-            code: "PYTHON_REQUIREMENT_MISMATCH",
-            severity: "warning",
-            title: "Installed Python is outside the declared requirement",
-            detail: `The available Python interpreter is ${currentPython}; pyproject.toml requires ${requirement}.`,
-            evidence: `pyproject.toml: requires-python=${requirement}; available: ${currentPython}`,
-            recommendation: "Activate an interpreter that satisfies requires-python, then rerun RepoReady.",
-            file: "pyproject.toml",
-          });
-        }
-      } else if (!parsedRequirement) {
-        pushFinding(findings, {
-          code: "PYTHON_REQUIREMENT_NOT_EVALUATED",
-          severity: "info",
-          title: "Python requirement uses unsupported syntax",
-          detail: "RepoReady currently evaluates simple comma-separated version comparisons only.",
-          evidence: `pyproject.toml: requires-python=${requirement}`,
-          recommendation: "Review this requirement with the project’s Python tooling; no mismatch is inferred.",
-          file: "pyproject.toml",
-        });
-      }
+    try {
+      const parsed = parseToml(pyprojectText) as { project?: { "requires-python"?: unknown } };
+      const value = parsed.project?.["requires-python"];
+      if (typeof value === "string") requirement = value;
+    } catch {
+      pushFinding(findings, {
+        code: "PYTHON_PYPROJECT_INVALID",
+        severity: "error",
+        title: "pyproject.toml is not valid TOML",
+        detail: "RepoReady could not parse the project metadata, so it cannot read requires-python reliably.",
+        evidence: "pyproject.toml contains a TOML syntax error.",
+        recommendation: "Correct the TOML syntax, then run the scan again.",
+        file: "pyproject.toml",
+      });
     }
   }
 
-  if (!expected) return;
-  const actualText = probePython();
-  if (!actualText) {
+  const requirementValid = requirement === undefined ? undefined : evaluatePythonRequirement("0", requirement);
+  if (requirement !== undefined && requirementValid === undefined) {
+    pushFinding(findings, {
+      code: "PYTHON_REQUIREMENT_NOT_EVALUATED",
+      severity: "info",
+      title: "Python requirement uses unsupported or invalid syntax",
+      detail: "RepoReady could not interpret this requires-python specifier using PEP 440 rules.",
+      evidence: `pyproject.toml: requires-python=${requirement}`,
+      recommendation: "Review this requirement with the project’s Python packaging tools; RepoReady does not infer a mismatch.",
+      file: "pyproject.toml",
+    });
+  }
+
+  if (expected && requirement !== undefined && requirementValid !== undefined) {
+    const pinnedVersionAllowed = evaluatePythonRequirement(expected.raw, requirement);
+    if (pinnedVersionAllowed === false) {
+      pushFinding(findings, {
+        code: "PYTHON_METADATA_CONFLICT",
+        severity: "warning",
+        title: "Python version pin conflicts with project metadata",
+        detail: `.python-version pins Python ${expected.raw}, but pyproject.toml requires ${requirement}.`,
+        evidence: `.python-version: ${expected.raw}; pyproject.toml: requires-python=${requirement}`,
+        recommendation: "Align the exact interpreter pin with the supported Python range.",
+        file: ".python-version",
+      });
+    }
+  }
+
+  if (!expected && requirement === undefined) return;
+
+  const interpreters = probePython();
+  if (interpreters.length === 0) {
     pushFinding(findings, {
       code: "PYTHON_NOT_FOUND",
       severity: "warning",
       title: "No Python interpreter was found on PATH",
-      detail: `The repository declares Python ${expected.raw}, but this machine did not expose python or python3.`,
-      evidence: `${sourceFile}: ${expected.raw}; probes tried: python3/python (or python/py on Windows)`,
-      recommendation: "Install or activate the repository’s Python version, then rerun RepoReady.",
-      ...(sourceFile ? { file: sourceFile } : {}),
+      detail: "This machine did not expose a Python interpreter through RepoReady’s fixed version probes.",
+      evidence: `${sourceFile ? `${sourceFile}: ${expected?.raw}; ` : ""}pyproject.toml: requires-python=${requirement ?? "not declared"}; probes tried: ${process.platform === "win32" ? "py -3, python, python3" : "python3, python"}`,
+      recommendation: "Install or activate an interpreter supported by the project, then rerun RepoReady.",
+      ...(sourceFile ? { file: sourceFile } : requirement !== undefined ? { file: "pyproject.toml" } : {}),
     });
     return;
   }
 
-  if (!matchesPinnedVersion(actualText, expected)) {
+  pushFinding(findings, {
+    code: "PYTHON_INTERPRETERS_DETECTED",
+    severity: "info",
+    title: "Python interpreter probes completed",
+    detail: "RepoReady checks each available command separately; it does not assume which command the project will use.",
+    evidence: interpreters.map(({ source, version }) => `${source}: Python ${version}`).join("; "),
+    recommendation: "Use the interpreter command that matches the project’s documented environment.",
+  });
+
+  const uniqueVersions = new Set(interpreters.map(({ version }) => version));
+  if (uniqueVersions.size > 1) {
     pushFinding(findings, {
-      code: "PYTHON_VERSION_MISMATCH",
-      severity: "warning",
-      title: "Installed Python does not match the repository pin",
-      detail: `The available interpreter is Python ${actualText}; the repository expects ${expected.raw}.`,
-      evidence: `${sourceFile}: ${expected.raw}; available: ${actualText}`,
-      recommendation: "Activate the pinned Python version, then rerun RepoReady.",
-      ...(sourceFile ? { file: sourceFile } : {}),
+      code: "PYTHON_INTERPRETERS_DIFFER",
+      severity: "info",
+      title: "Python commands resolve to different versions",
+      detail: "The available Python commands do not all select the same interpreter version.",
+      evidence: interpreters.map(({ source, version }) => `${source}: Python ${version}`).join("; "),
+      recommendation: "Choose the interpreter command used by this project explicitly, then rerun RepoReady.",
     });
+  }
+
+  for (const interpreter of interpreters) {
+    if (expected && !matchesPinnedVersion(interpreter.version, expected)) {
+      pushFinding(findings, {
+        code: "PYTHON_VERSION_MISMATCH",
+        severity: "warning",
+        title: "Python command does not match the repository pin",
+        detail: `${interpreter.source} reports Python ${interpreter.version}; the repository expects ${expected.raw}.`,
+        evidence: `${sourceFile}: ${expected.raw}; ${interpreter.source}: Python ${interpreter.version}`,
+        recommendation: "Use a Python command that resolves to the pinned version, then rerun RepoReady.",
+        ...(sourceFile ? { file: sourceFile } : {}),
+      });
+    }
+
+    if (requirement !== undefined && requirementValid !== undefined) {
+      const matchesRequirement = evaluatePythonRequirement(interpreter.version, requirement);
+      if (matchesRequirement === false) {
+        pushFinding(findings, {
+          code: "PYTHON_REQUIREMENT_MISMATCH",
+          severity: "warning",
+          title: "Python command is outside the supported requirement",
+          detail: `${interpreter.source} reports Python ${interpreter.version}; pyproject.toml requires ${requirement}.`,
+          evidence: `pyproject.toml: requires-python=${requirement}; ${interpreter.source}: Python ${interpreter.version}`,
+          recommendation: "Use an interpreter that satisfies requires-python, then rerun RepoReady.",
+          file: "pyproject.toml",
+        });
+      }
+    }
   }
 }
 

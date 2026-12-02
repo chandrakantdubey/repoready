@@ -6,7 +6,7 @@
 **npm package:** `repoready-env-check` (available when checked on 2026-12-02; recheck before first publish)
 **Target:** A useful, public, solo-built release for the Build with Codex challenge
 **Workshop date:** 2026-11-15
-**Submission deadline:** 2026-12-15 (the form says one month from the workshop date; confirm the cutoff time in the attendee instructions)
+**Submission deadline:** 2026-12-15 (one month from the workshop date, as stated in the official challenge materials)
 **Working target:** Finish the complete submission by 2026-12-05 or 2026-12-06, as requested
 **Schedule:** Work through the official eight stages at the pace needed. No week-based sprint plan.
 
@@ -235,7 +235,7 @@ The contest assigns the largest weight to lifecycle work and Codex/model discipl
 | MCP or CI executes untrusted repository code | Keep tools read-only, do not run scripts, use `pull_request`, and grant no write token. |
 | User environments differ across operating systems | Test supported operating systems and treat unavailable tools as explicit, nonfatal findings. |
 | Name is unavailable or already used | Check GitHub/npm naming before repository creation; treat RepoReady as a working title. |
-| Contest dates or required evidence differ from this plan | Use the workshop starter kit and official submission instructions as the source of truth before creating milestones. |
+| Contest dates or required evidence differ from this plan | Use the official challenge page and submission form as the source of truth; update this plan when either changes. |
 
 ## 10. Decisions and setup notes
 

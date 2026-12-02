@@ -34,7 +34,8 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 
 - Compare the active Node.js runtime with exact `.nvmrc`/`.node-version` pins and npm semver `engines.node` ranges.
 - Detect multiple Node.js lockfiles and a mismatch between `packageManager` and the lockfile.
-- Compare an exact `.python-version` pin and supported `pyproject.toml` `requires-python` comparisons with an available Python interpreter.
+- Compare `.python-version` pins and PEP 440 `project.requires-python` specifiers from `pyproject.toml` with available Python interpreters.
+- Probe each available Python command separately: `python3` and `python` on macOS/Linux; `py -3`, `python`, and `python3` on Windows. Reports name the command and version, and do not guess which interpreter the project will invoke.
 - Compare variable **names** in `.env.example` with the current process environment. Values are not included in findings.
 - Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
 - Render terminal, JSON, or GitHub Actions output.
@@ -47,7 +48,7 @@ RepoReady will say when it cannot evaluate a range or configuration. It does not
 - Default scans do not install, execute, or modify project code or configuration.
 - Docker Compose files are parsed as YAML; no Docker command is run and no container is started.
 - Local scans do not require a network connection after installation.
-- The CLI probes Python using fixed `--version` arguments with a short timeout and a reduced environment.
+- The CLI probes Python using fixed `--version` arguments with a short timeout and a reduced environment. Probe order is `python3`, then `python` on macOS/Linux; `py -3`, then `python`, then `python3` on Windows. Every successful command is evaluated independently.
 
 See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Development plan](docs/DEVELOPMENT_PLAN.md).
 
