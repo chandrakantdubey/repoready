@@ -1,36 +1,67 @@
 # Build with Codex Evidence Pack
 
-Use this file as an index to the real artifacts. Keep dates, links, model names, and outcomes accurate; do not backfill claims that were not recorded during the work.
+**Status:** In progress. This file is the evidence index; link each claim to a public artifact and actual result.
+
+## Submission checklist
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
+| `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
+| Automated tests | Initial suite complete: 7 cases pass locally; full feature coverage is ongoing | [`test/scan.test.js`](../test/scan.test.js), [CI](https://github.com/chandrakantdubey/repoready/actions) |
+| Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
+| Live URL or runnable release with clear setup | Live Docs page deployed; runnable CLI release is still required | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [`README.md`](../README.md) |
+| No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
 
 ## Official lifecycle stages
 
-Copy the eight exact stage labels from the workshop starter kit before filling this section.
+The official form names the stages **Understand, Plan, Build, Test, Review, Document, Ship, Automate**. Keep each row linked to a real artifact and update its status as the work progresses.
 
-| Official stage | RepoReady artifact or decision | Evidence link | Status |
-|---|---|---|---|
-| Stage 1 — add exact label |  |  | Not started |
-| Stage 2 — add exact label |  |  | Not started |
-| Stage 3 — add exact label |  |  | Not started |
-| Stage 4 — add exact label |  |  | Not started |
-| Stage 5 — add exact label |  |  | Not started |
-| Stage 6 — add exact label |  |  | Not started |
-| Stage 7 — add exact label |  |  | Not started |
-| Stage 8 — add exact label |  |  | Not started |
+| Stage | RepoReady artifact/evidence | Status |
+|---|---|---|
+| Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
+| Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
+| Build | TypeScript CLI, finding schema, Node/Python/Compose checks, reporters, and semver range support | In progress |
+| Test | Seven Node test-runner cases cover engine ranges, package manager conflicts, secret-safe output, Compose parsing, and non-execution of project scripts | Initial suite passes; add cases with each feature |
+| Review | Manual source/safety review, review of official competition requirements, and CI review | In progress |
+| Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
+| Ship | Public repository and deployed Pages site; publish a runnable CLI release before final submission | In progress |
+| Automate | GitHub Actions build/typecheck/test, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Initial automation complete; release automation needs npm publisher setup |
 
-## Codex work log
+## Codex capabilities used
 
-For each meaningful Codex session, record:
+For each meaningful session, record the capabilities used and link the output. Examples for the current work include:
 
-- Date and objective.
-- Model and reasoning effort used, as shown in the product.
-- Relevant prompt/context and files changed.
-- Commands/checks performed and actual results.
-- Human review, corrections, or rejected suggestions.
-- Commit or issue link.
+- Web research of the official challenge brief and submission form.
+- Multi-file code and documentation edits in the shared repository.
+- Terminal commands for dependency installation, typechecking, building, and running the test suite.
+- Git and GitHub CLI for repository history, issues, workflows, and deployment setup.
+- GitHub Actions CI and Pages deployment evidence.
+
+Record the task, files/commits, checks run, actual outcome, and human review. Do not include private chain-of-thought or confidential data.
+
+## Model and reasoning-effort log
+
+| Date | Work | Model | Reasoning effort | Evidence |
+|---|---|---|---|---|
+| 2026-12-02 | Repository setup, competition compliance review, semver support, and baseline tests | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commits](https://github.com/chandrakantdubey/repoready/commits/main), [tests](../test/scan.test.js) |
+
+For future sessions, record the model and effort label shown by the Codex UI. If the interface does not expose one, say so rather than guessing.
+
+## Judging rubric mapping
+
+| Category | Weight | Evidence to maintain |
+|---|---:|---|
+| Lifecycle coverage and depth | 30% | The eight stage rows above, each with artifacts and decisions |
+| Codex capability use and fit | 25% | Codex session log, tool use, MCP integration, and human review decisions |
+| Model and reasoning-effort discipline | 20% | Model/effort log with task-to-effort rationale and no fabricated metadata |
+| Working result and engineering craft | 15% | Tests, CI, release artifact, setup instructions, safety behavior, and docs |
+| Problem worth solving and originality | 10% | Validated user pain and evidence that the focused workflow improves existing setup/debug tools |
 
 ## Submission links
 
 - Public repository: https://github.com/chandrakantdubey/repoready
-- Runnable release: to be added
-- Live demo/docs: https://chandrakantdubey.github.io/repoready/
-- Submission URL: to be added
+- Live docs/demo: https://chandrakantdubey.github.io/repoready/
+- Runnable CLI release: pending
+- Submission form: https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform
+- Formal window: one month from the workshop date. User-provided workshop date: 2026-11-15; calculated deadline: 2026-12-15.

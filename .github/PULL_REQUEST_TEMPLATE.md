@@ -12,6 +12,7 @@
 - [ ] No project scripts or containers are run by a default scan.
 - [ ] Paths remain inside the selected workspace.
 - [ ] GitHub permissions remain least-privilege.
+- [ ] Automated regression tests cover behavior and safety changes.
 
 ## Verification
 

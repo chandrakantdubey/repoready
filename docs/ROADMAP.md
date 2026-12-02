@@ -11,7 +11,8 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [ ] Baseline automated test suite and fixture repositories
+- [x] Baseline 7-case regression suite with temporary repository fixtures
+- [ ] Expand fixtures for Python variants, clean repositories, symlinks, and unsupported configuration
 
 ## Integrations
 

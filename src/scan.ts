@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import semver from "semver";
 import { parse as parseYaml } from "yaml";
 import { readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
@@ -177,16 +178,25 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
 
   const engineNode = packageData.engines?.node;
   if (typeof engineNode === "string") {
-    const parsed = versionParts(engineNode);
-    if (parsed) nodePins.push({ file: "package.json", version: parsed });
-    else {
+    const range = semver.validRange(engineNode);
+    if (!engineNode.trim() || range === null) {
       pushFinding(findings, {
-        code: "NODE_ENGINE_RANGE_NOT_EVALUATED",
-        severity: "info",
-        title: "Node.js engine range was not evaluated",
-        detail: "RepoReady reports package.json engine ranges but does not yet implement the full semver range language.",
+        code: "NODE_ENGINE_RANGE_INVALID",
+        severity: "error",
+        title: "package.json has an invalid Node.js engine range",
+        detail: "RepoReady could not parse engines.node as a valid semantic-version range.",
         evidence: `package.json: engines.node=${engineNode}`,
-        recommendation: "Compare this range with the version installed on this machine, or add an exact runtime pin for deterministic local and CI setup.",
+        recommendation: "Correct the engines.node range using valid npm semver syntax, then rerun RepoReady.",
+        file: "package.json",
+      });
+    } else if (!semver.satisfies(process.versions.node, range)) {
+      pushFinding(findings, {
+        code: "NODE_ENGINE_RANGE_MISMATCH",
+        severity: "warning",
+        title: "Installed Node.js is outside the supported engine range",
+        detail: `This CLI is running on Node.js ${process.versions.node}; package.json allows ${engineNode}.`,
+        evidence: `package.json: engines.node=${engineNode}; current runtime: ${process.versions.node}`,
+        recommendation: "Switch to a Node.js version allowed by the package engine range, then rerun RepoReady.",
         file: "package.json",
       });
     }

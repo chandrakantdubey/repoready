@@ -14,11 +14,11 @@ RepoReady is being developed in public. The current focus is a safe, evidence-fi
 ```sh
 npm install
 npm run typecheck
-npm run build
+npm test
 node dist/cli.js scan --root /path/to/a/sample/project
 ```
 
-Automated test coverage is part of the planned quality work. The initial repository does not yet include a test suite; check the issue backlog for its implementation status.
+Scanner changes must include regression coverage. The suite uses Node’s built-in test runner and temporary fixture repositories; it never executes fixture scripts or starts containers.
 
 ## Pull requests
 

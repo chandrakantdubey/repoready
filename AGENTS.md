@@ -22,11 +22,14 @@ RepoReady diagnoses local development setup mismatches with concrete evidence an
 - Do not include secret values, credentials, or full environment dumps in logs or reports.
 - Update README and the development plan when scope or supported formats change.
 - Keep dependencies small and pin them through `package-lock.json`.
+- Add or update automated regression tests for scanner behavior and safety boundaries.
+- Run `npm run typecheck` and `npm test` before committing implementation changes.
 
 ## Current commands
 
 - `npm run build` — compile the CLI.
 - `npm run typecheck` — check TypeScript without emitting files.
+- `npm test` — build and run Node’s built-in tests.
 - `node dist/cli.js scan --root <path>` — scan a repository after building.
 
 ## Codex workflow

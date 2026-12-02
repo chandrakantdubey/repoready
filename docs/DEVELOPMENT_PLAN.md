@@ -5,7 +5,10 @@
 **GitHub repository:** `chandrakantdubey/repoready`
 **npm package:** `repoready-env-check` (available when checked on 2026-12-02; recheck before first publish)
 **Target:** A useful, public, solo-built release for the Build with Codex challenge
-**Schedule:** Milestone-driven. The sequence below shows dependencies, not week-by-week deadlines; work continues at the pace needed for a complete product.
+**Workshop date:** 2026-11-15
+**Submission deadline:** 2026-12-15 (the form says one month from the workshop date; confirm the cutoff time in the attendee instructions)
+**Working target:** Finish the complete submission by 2026-12-05 or 2026-12-06, as requested
+**Schedule:** Work through the official eight stages at the pace needed. No week-based sprint plan.
 
 ## Initial project setup completed
 
@@ -14,6 +17,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
+- Automated test suite now covers seven core behavior and safety cases; expand it with each new scanner feature.
 
 ## 1. Product decision
 
@@ -103,7 +107,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 
 - Confirm the most common setup failure RepoReady will solve and inspect a small set of representative public or user-owned repositories.
 - Walk through 3–5 representative repositories and record which findings are genuinely actionable; only implement checks with a clear source of truth and expected result.
-- Record the exact eight lifecycle stage names from the workshop starter kit. Map one visible artifact and one Codex evidence item to each stage; do not invent the stage labels.
+- Use the official stage names from the submission form: Understand, Plan, Build, Test, Review, Document, Ship, and Automate. Map one visible artifact and Codex evidence to every stage.
 - Write a one-page product spec, threat model, supported-file matrix, CLI behavior, and acceptance criteria.
 - Create and configure the public repository; use `gh` to add labels, milestones, and the issue backlog below.
 - Scaffold the TypeScript CLI, package scripts, `AGENTS.md`, contribution/security docs, fixture directories, and initial CI.
@@ -115,7 +119,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 - Define the stable finding schema and severity/exit-code rules.
 - Detect Node.js and Python projects from documented metadata files.
 - Compare declared runtime versions with installed versions.
-- Detect package-manager/lockfile inconsistencies and check environment-variable names against `.env.example` without reading values.
+- Evaluate complete npm semver engine ranges, detect package-manager/lockfile inconsistencies, and check environment-variable names against `.env.example` without reading values.
 - Build terminal and JSON reports with source paths and actionable guidance.
 
 **Milestone:** A developer can run the CLI against fixture repositories and understand real, evidence-backed findings.
@@ -132,7 +136,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 
 ### Milestone 4 — Harden, release, and submit
 
-- Verify behavior on Linux, macOS, and Windows, and on the selected supported Node.js LTS matrix. Keep Docker-specific checks in a suitable Linux CI job.
+- Verify typechecking/build and automated fixture checks on Linux, macOS, and Windows, and on the supported Node.js LTS matrix. Keep Docker-specific checks in a suitable Linux CI job.
 - Review privacy, path handling, process spawning, output redaction, and behavior on malformed or unsupported files.
 - Finalize README, install instructions, demo walkthrough, known limitations, and screenshots or short capture for the submission.
 - Deploy the static docs/demo site to GitHub Pages.
@@ -207,13 +211,13 @@ The final demo should tell one clear story:
 4. Run the same check in GitHub Actions and show the summary/annotation.
 5. Ask Codex to call the read-only MCP scan and explain the result using the evidence.
 
-Keep a dated development log with the user problem, alternatives considered, scope decisions, model and reasoning-effort choices, Codex tasks, review decisions, and actual verification results. Map those records to the competition’s official eight stages once the workshop materials are available. Do not claim a check or lifecycle step was completed unless its artifact exists.
+Keep a dated development log with the user problem, alternatives considered, scope decisions, model and reasoning-effort choices, Codex capabilities used, review decisions, and actual verification results. Use the eight official stage names in `docs/EVIDENCE_PACK.md`. Do not claim a check or lifecycle step was completed unless its artifact exists.
 
 ### Judging rubric alignment
 
 | Competition category | Weight | Evidence in this project |
 |---|---:|---|
-| Lifecycle coverage and depth | 30% | Stage-by-stage decisions and artifacts, from problem validation and scope through implementation, release, and post-release follow-up. Use the workshop’s exact stage names. |
+| Lifecycle coverage and depth | 30% | Stage-by-stage decisions and artifacts for Understand, Plan, Build, Test, Review, Document, Ship, and Automate. |
 | Codex capability use and fit | 25% | Codex used throughout the build; MCP integration lets Codex inspect actual RepoReady findings through read-only tools. Record where Codex helped and where human review changed the result. |
 | Model and reasoning-effort discipline | 20% | Use stronger/deeper reasoning for architecture, security, and release decisions; use lighter effort for bounded edits. Record model and effort choices in the Evidence Pack. The product has no model API dependency. |
 | Working result and engineering craft | 15% | Reproducible CLI installation, deterministic reports, CI, cross-platform checks, privacy limits, documentation, GitHub release, and live demo/docs URL. |
@@ -225,7 +229,7 @@ The contest assigns the largest weight to lifecycle work and Codex/model discipl
 
 | Risk | Control |
 |---|---|
-| Too many ecosystem formats consume the month | Support only documented Node.js/Python metadata and Docker Compose checks; defer everything else. |
+| Scope expands beyond the contest submission window | Deliver the agreed Node.js, Python, and Compose workflow first; defer other ecosystems until after submission. |
 | False positives make the product untrusted | Attach source evidence, label uncertainty, provide ignore configuration, and make strict mode opt-in. |
 | A diagnostic leaks secrets | Read keys only; never read `.env` contents; redact output and test with fake secret fixtures. |
 | MCP or CI executes untrusted repository code | Keep tools read-only, do not run scripts, use `pull_request`, and grant no write token. |
@@ -236,14 +240,15 @@ The contest assigns the largest weight to lifecycle work and Codex/model discipl
 ## 10. Decisions and setup notes
 
 - Product focus is local developer setup diagnosis with Node.js, Python, Docker Compose, GitHub Actions, and Codex MCP.
-- The public repository `chandrakantdubey/repoready` is available and will be created for this project.
+- The public repository `chandrakantdubey/repoready` is created and pushed.
 - `repoready` and `repoready-cli` are already published npm package names. `repoready-env-check` was available when checked; recheck before publishing because npm names can change.
-- Retrieve the workshop starter kit’s exact eight lifecycle stage names and confirm the actual submission deadline before finalizing the Evidence Pack. The contest page says the window is one month from the workshop date.
+- The official form names the eight stages and states submission is due within one month of the workshop. Workshop date supplied by the user: November 15, 2026; calculated target deadline: December 15, 2026.
 - At release time, re-check Node.js LTS versions, MCP SDK guidance, and npm trusted-publishing requirements; lock exact dependency/action versions then.
 
 ## References
 
 - [Build with Codex challenge and submission requirements](https://www.geeksforgeeks.org/build-with-codex-access-code)
+- [Official submission form: eight stages, required tests, and delivery requirements](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)
 - [GitHub Codespaces: configuring a development container](https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers)
 - [mise: tool versions, environments, and tasks](https://github.com/jdx/mise)
 - [Node.js release schedule](https://nodejs.org/en/about/previous-releases)

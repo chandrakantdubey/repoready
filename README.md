@@ -12,7 +12,7 @@ Requirements: Node.js 22.14 or newer.
 
 ```sh
 npm install
-npm run build
+npm test
 node dist/cli.js scan --root /path/to/your/project
 ```
 
@@ -32,7 +32,7 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 
 ## Current checks
 
-- Compare the active Node.js runtime with exact `.nvmrc`, `.node-version`, and `engines.node` declarations.
+- Compare the active Node.js runtime with exact `.nvmrc`/`.node-version` pins and npm semver `engines.node` ranges.
 - Detect multiple Node.js lockfiles and a mismatch between `packageManager` and the lockfile.
 - Compare an exact `.python-version` pin and supported `pyproject.toml` `requires-python` comparisons with an available Python interpreter.
 - Compare variable **names** in `.env.example` with the current process environment. Values are not included in findings.
@@ -64,7 +64,7 @@ See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Developm
 ```sh
 npm install
 npm run typecheck
-npm run build
+npm test
 node dist/cli.js scan --root .
 ```
 

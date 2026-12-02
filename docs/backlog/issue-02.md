@@ -8,7 +8,7 @@ Environment diagnostics must be repeatable across supported operating systems an
 
 ## Acceptance criteria
 
-- Add fixture repositories for clean setups, each supported mismatch, unsupported syntax, malformed files, and missing tools.
+- Add fixture repositories for clean setups, each supported mismatch, unsupported syntax, malformed files, and missing tools. The initial seven-case suite is a baseline; this issue stays open until the full matrix is covered.
 - Verify finding code, severity, source location, recommendation, and exit code.
 - Include secret-shaped values in fixtures and assert that reports never expose them.
 - Include symlink and path-boundary cases where the operating system supports them.
