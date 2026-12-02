@@ -14,11 +14,11 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
-- Runnable CLI release 0.2.0 published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0>. Its SHA-256, global install, scan behavior, and MCP tools were checked from the downloaded asset. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
+- Runnable CLI release 0.3.0 published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.3.0>. Its SHA-256, clean install, version 2 exact suppression behavior, and MCP tools were checked from the downloaded asset. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 26 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, environment policy, documentation drift, and installed-bin behavior. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for `ba17b5a`; the Windows-only case ran in the Windows jobs.
+- Automated test suite has 30 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, configuration versioning and suppressions, documentation drift, and installed-bin behavior. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for `9d6cf76`; the Windows-only case ran in the Windows jobs.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
@@ -123,7 +123,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 - Define the stable finding schema and severity/exit-code rules.
 - Detect Node.js and Python projects from documented metadata files.
 - Compare declared runtime versions with installed versions.
-- Evaluate complete npm semver engine ranges, detect package-manager/lockfile inconsistencies, and compare environment-variable names from `.env.example` and versioned `.repoready.toml` policy without reading values.
+- Evaluate complete npm semver engine ranges, detect package-manager/lockfile inconsistencies, and compare environment-variable names from `.env.example` and versioned `.repoready.toml` policy without reading values. Version 2 adds exact, reasoned warning/info suppressions with v1 compatibility.
 - Build terminal and JSON reports with source paths and actionable guidance.
 
 **Milestone:** A developer can run the CLI against fixture repositories and understand real, evidence-backed findings.

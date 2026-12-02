@@ -26,14 +26,16 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Document supported files, parser limits, finding codes, and JSON result schema v1
 - [x] Required, optional, conditional, and ignored environment-variable policy in versioned TOML
 - [x] Publish 0.2.0 with a checksummed GitHub tarball and verify the public CLI and MCP install
+- [x] Version 2 exact finding suppressions, v1 migration path, and packaged v2 example
 - [ ] Broader and explicit file-format support
-- [ ] Narrowly scoped finding suppressions
+- [x] Narrowly scoped finding suppressions
 - [ ] Cross-platform behavior and diagnostic accuracy review
 - [ ] Installation and troubleshooting documentation
 
 ## Release
 
 - [x] Publish and smoke-test GitHub CLI release 0.2.0
+- [x] Publish and smoke-test GitHub CLI release 0.3.0
 - [ ] Confirm npm package name and trusted publisher configuration
 - [ ] Publish first npm release with provenance
 - [x] Publish the documentation/demo site
