@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a useful diagnostic or integration.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What setup problem do you hit?
+      description: Describe the repository and the mismatch without sharing private source or secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What should RepoReady inspect?
+      description: Include the configuration file or tool version that is the source of truth.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a useful finding say?
+    validations:
+      required: true

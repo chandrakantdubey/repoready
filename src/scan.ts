@@ -1,0 +1,443 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { parse as parseYaml } from "yaml";
+import { readRegularTextFile, regularFileExists } from "./files.js";
+import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
+
+interface VersionParts {
+  major: number;
+  minor?: number;
+  patch?: number;
+  raw: string;
+}
+
+function versionParts(value: string): VersionParts | undefined {
+  const match = value.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+  if (!match) return undefined;
+  return {
+    major: Number(match[1]),
+    ...(match[2] === undefined ? {} : { minor: Number(match[2]) }),
+    ...(match[3] === undefined ? {} : { patch: Number(match[3]) }),
+    raw: value.trim(),
+  };
+}
+
+function matchesPinnedVersion(actual: string, expected: VersionParts): boolean {
+  const current = versionParts(actual);
+  if (!current || current.major !== expected.major) return false;
+  if (expected.minor !== undefined && current.minor !== expected.minor) return false;
+  return expected.patch === undefined || current.patch === expected.patch;
+}
+
+function compareVersions(left: VersionParts, right: VersionParts): number {
+  for (const key of ["major", "minor", "patch"] as const) {
+    const a = left[key] ?? 0;
+    const b = right[key] ?? 0;
+    if (a !== b) return a - b;
+  }
+  return 0;
+}
+
+function parsePythonRequirement(source: string): ((version: VersionParts) => boolean) | undefined {
+  const parts = source.split(",").map((item) => item.trim()).filter(Boolean);
+  if (parts.length === 0) return undefined;
+  const tests: Array<(version: VersionParts) => boolean> = [];
+
+  for (const part of parts) {
+    const match = part.match(/^(===|==|!=|>=|<=|>|<)\s*v?(\d+(?:\.\d+){0,2})(\.\*)?$/);
+    if (!match) return undefined;
+    const operator = match[1];
+    const expected = versionParts(match[2] ?? "");
+    if (!expected || !operator) return undefined;
+    const wildcard = match[3] !== undefined;
+
+    tests.push((actual) => {
+      const comparison = compareVersions(actual, expected);
+      switch (operator) {
+        case ">=": return comparison >= 0;
+        case "<=": return comparison <= 0;
+        case ">": return comparison > 0;
+        case "<": return comparison < 0;
+        case "==":
+        case "===":
+          return wildcard
+            ? actual.major === expected.major && (expected.minor === undefined || actual.minor === expected.minor)
+            : expected.patch === undefined
+              ? actual.major === expected.major && (expected.minor === undefined || actual.minor === expected.minor)
+              : comparison === 0;
+        case "!=":
+          return expected.patch === undefined
+            ? actual.major !== expected.major || (expected.minor !== undefined && actual.minor !== expected.minor)
+            : comparison !== 0;
+        default: return false;
+      }
+    });
+  }
+
+  return (version) => tests.every((test) => test(version));
+}
+
+function pushFinding(findings: Finding[], finding: Finding): void {
+  findings.push(finding);
+}
+
+function summarize(findings: Finding[]): Record<Severity, number> {
+  return findings.reduce<Record<Severity, number>>(
+    (counts, finding) => {
+      counts[finding.severity] += 1;
+      return counts;
+    },
+    { error: 0, warning: 0, info: 0 },
+  );
+}
+
+async function detectNodeProject(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
+  const packageText = await readRegularTextFile(root, "package.json");
+  const packageManagerFiles = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"];
+  const presentLocks: string[] = [];
+  for (const file of packageManagerFiles) if (await regularFileExists(root, file)) presentLocks.push(file);
+
+  if (packageText === undefined && presentLocks.length === 0) return;
+  projects.add("Node.js");
+
+  let packageData: { engines?: { node?: unknown }; packageManager?: unknown } = {};
+  if (packageText !== undefined) {
+    try {
+      packageData = JSON.parse(packageText) as typeof packageData;
+    } catch {
+      pushFinding(findings, {
+        code: "NODE_PACKAGE_JSON_INVALID",
+        severity: "error",
+        title: "package.json is not valid JSON",
+        detail: "RepoReady found package.json but could not parse it.",
+        evidence: "package.json contains a JSON syntax error.",
+        recommendation: "Correct the JSON syntax, then run the scan again.",
+        file: "package.json",
+      });
+      return;
+    }
+  }
+
+  if (presentLocks.length > 1) {
+    pushFinding(findings, {
+      code: "NODE_MULTIPLE_LOCKFILES",
+      severity: "warning",
+      title: "Multiple Node.js lockfiles are present",
+      detail: "More than one package-manager lockfile can make local installs differ between developers and CI.",
+      evidence: presentLocks.join(", "),
+      recommendation: "Choose the package manager used by the project and remove stale lockfiles.",
+    });
+  }
+
+  const packageManager = typeof packageData.packageManager === "string"
+    ? packageData.packageManager.split("@")[0]
+    : undefined;
+  const lockManager = presentLocks[0] === "package-lock.json" || presentLocks[0] === "npm-shrinkwrap.json"
+    ? "npm"
+    : presentLocks[0] === "pnpm-lock.yaml"
+      ? "pnpm"
+      : presentLocks[0] === "yarn.lock"
+        ? "yarn"
+        : presentLocks[0]?.startsWith("bun.lock")
+          ? "bun"
+          : undefined;
+
+  if (packageManager && lockManager && packageManager !== lockManager) {
+    pushFinding(findings, {
+      code: "NODE_PACKAGE_MANAGER_MISMATCH",
+      severity: "warning",
+      title: "packageManager does not match the detected lockfile",
+      detail: `package.json declares ${packageManager}, while the detected lockfile belongs to ${lockManager}.`,
+      evidence: `package.json: packageManager=${packageManager}; lockfile: ${presentLocks[0]}`,
+      recommendation: "Keep the packageManager field and lockfile aligned, then use the selected package manager consistently in local development and CI.",
+      file: "package.json",
+    });
+  }
+
+  const nodePins: Array<{ file: string; version: VersionParts }> = [];
+  for (const file of [".nvmrc", ".node-version"]) {
+    const text = await readRegularTextFile(root, file);
+    if (text === undefined) continue;
+    const firstLine = text.split(/\r?\n/, 1)[0]?.trim() ?? "";
+    const parsed = versionParts(firstLine);
+    if (parsed) nodePins.push({ file, version: parsed });
+    else if (firstLine) {
+      pushFinding(findings, {
+        code: "NODE_PIN_NOT_EXACT",
+        severity: "info",
+        title: `Cannot compare the Node.js version in ${file}`,
+        detail: "This pin uses a moving alias or a range that RepoReady does not evaluate yet.",
+        evidence: `${file}: ${firstLine}`,
+        recommendation: "Keep using your version manager; for an exact comparison, use a fixed version or rely on the package.json engine range.",
+        file,
+        line: 1,
+      });
+    }
+  }
+
+  const engineNode = packageData.engines?.node;
+  if (typeof engineNode === "string") {
+    const parsed = versionParts(engineNode);
+    if (parsed) nodePins.push({ file: "package.json", version: parsed });
+    else {
+      pushFinding(findings, {
+        code: "NODE_ENGINE_RANGE_NOT_EVALUATED",
+        severity: "info",
+        title: "Node.js engine range was not evaluated",
+        detail: "RepoReady reports package.json engine ranges but does not yet implement the full semver range language.",
+        evidence: `package.json: engines.node=${engineNode}`,
+        recommendation: "Compare this range with the version installed on this machine, or add an exact runtime pin for deterministic local and CI setup.",
+        file: "package.json",
+      });
+    }
+  }
+
+  if (nodePins.length > 1) {
+    const first = nodePins[0];
+    if (first && nodePins.some((pin) => compareVersions(first.version, pin.version) !== 0)) {
+      pushFinding(findings, {
+        code: "NODE_PINS_CONFLICT",
+        severity: "warning",
+        title: "Node.js version declarations conflict",
+        detail: "The repository declares more than one exact Node.js version.",
+        evidence: nodePins.map((pin) => `${pin.file}: ${pin.version.raw}`).join("; "),
+        recommendation: "Choose one version policy and align the runtime pin and package metadata.",
+      });
+    }
+  }
+
+  const currentNode = process.versions.node;
+  for (const pin of nodePins) {
+    if (matchesPinnedVersion(currentNode, pin.version)) continue;
+    pushFinding(findings, {
+      code: "NODE_VERSION_MISMATCH",
+      severity: "warning",
+      title: "Installed Node.js does not match the repository pin",
+      detail: `This CLI is running on Node.js ${currentNode}; the repository expects ${pin.version.raw}.`,
+      evidence: `${pin.file}: ${pin.version.raw}; current runtime: ${currentNode}`,
+      recommendation: "Switch to the repository’s declared Node.js version, then rerun RepoReady.",
+      file: pin.file,
+    });
+  }
+}
+
+function probePython(): string | undefined {
+  const candidates = process.platform === "win32" ? ["python", "py"] : ["python3", "python"];
+  const probeEnvironment: NodeJS.ProcessEnv = {};
+  for (const name of ["PATH", "SystemRoot", "WINDIR", "PATHEXT"]) {
+    const value = process.env[name];
+    if (value !== undefined) probeEnvironment[name] = value;
+  }
+  for (const command of candidates) {
+    const args = command === "py" ? ["-3", "--version"] : ["--version"];
+    const result = spawnSync(command, args, { encoding: "utf8", timeout: 2_000, windowsHide: true, env: probeEnvironment });
+    if (result.error || result.status !== 0) continue;
+    const output = `${result.stdout ?? ""} ${result.stderr ?? ""}`.trim();
+    const match = output.match(/Python\s+(\d+\.\d+(?:\.\d+)?)/i);
+    if (match?.[1]) return match[1];
+  }
+  return undefined;
+}
+
+async function detectPythonProject(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
+  const versionText = await readRegularTextFile(root, ".python-version");
+  const pyprojectText = await readRegularTextFile(root, "pyproject.toml");
+  const requirementsText = await readRegularTextFile(root, "requirements.txt");
+  if (versionText === undefined && pyprojectText === undefined && requirementsText === undefined) return;
+  projects.add("Python");
+
+  let expected: VersionParts | undefined;
+  let sourceFile: string | undefined;
+  if (versionText !== undefined) {
+    const firstLine = versionText.split(/\r?\n/, 1)[0]?.trim() ?? "";
+    expected = versionParts(firstLine);
+    sourceFile = ".python-version";
+    if (!expected && firstLine) {
+      pushFinding(findings, {
+        code: "PYTHON_PIN_NOT_EXACT",
+        severity: "info",
+        title: "Cannot compare the Python version pin",
+        detail: "This pin is not a simple exact version.",
+        evidence: `.python-version: ${firstLine}`,
+        recommendation: "Use an exact version if the project requires a fixed interpreter, or rely on pyproject.toml’s supported-version range.",
+        file: ".python-version",
+        line: 1,
+      });
+    }
+  }
+
+  if (pyprojectText !== undefined) {
+    const match = pyprojectText.match(/^\s*requires-python\s*=\s*["']([^"']+)["']/m);
+    const requirement = match?.[1];
+    if (requirement) {
+      const currentPython = probePython();
+      const parsedRequirement = parsePythonRequirement(requirement);
+      if (currentPython && parsedRequirement) {
+        const actual = versionParts(currentPython);
+        if (actual && !parsedRequirement(actual)) {
+          pushFinding(findings, {
+            code: "PYTHON_REQUIREMENT_MISMATCH",
+            severity: "warning",
+            title: "Installed Python is outside the declared requirement",
+            detail: `The available Python interpreter is ${currentPython}; pyproject.toml requires ${requirement}.`,
+            evidence: `pyproject.toml: requires-python=${requirement}; available: ${currentPython}`,
+            recommendation: "Activate an interpreter that satisfies requires-python, then rerun RepoReady.",
+            file: "pyproject.toml",
+          });
+        }
+      } else if (!parsedRequirement) {
+        pushFinding(findings, {
+          code: "PYTHON_REQUIREMENT_NOT_EVALUATED",
+          severity: "info",
+          title: "Python requirement uses unsupported syntax",
+          detail: "RepoReady currently evaluates simple comma-separated version comparisons only.",
+          evidence: `pyproject.toml: requires-python=${requirement}`,
+          recommendation: "Review this requirement with the project’s Python tooling; no mismatch is inferred.",
+          file: "pyproject.toml",
+        });
+      }
+    }
+  }
+
+  if (!expected) return;
+  const actualText = probePython();
+  if (!actualText) {
+    pushFinding(findings, {
+      code: "PYTHON_NOT_FOUND",
+      severity: "warning",
+      title: "No Python interpreter was found on PATH",
+      detail: `The repository declares Python ${expected.raw}, but this machine did not expose python or python3.`,
+      evidence: `${sourceFile}: ${expected.raw}; probes tried: python3/python (or python/py on Windows)`,
+      recommendation: "Install or activate the repository’s Python version, then rerun RepoReady.",
+      ...(sourceFile ? { file: sourceFile } : {}),
+    });
+    return;
+  }
+
+  if (!matchesPinnedVersion(actualText, expected)) {
+    pushFinding(findings, {
+      code: "PYTHON_VERSION_MISMATCH",
+      severity: "warning",
+      title: "Installed Python does not match the repository pin",
+      detail: `The available interpreter is Python ${actualText}; the repository expects ${expected.raw}.`,
+      evidence: `${sourceFile}: ${expected.raw}; available: ${actualText}`,
+      recommendation: "Activate the pinned Python version, then rerun RepoReady.",
+      ...(sourceFile ? { file: sourceFile } : {}),
+    });
+  }
+}
+
+async function detectEnvironmentExample(root: string, findings: Finding[], environmentNames: Set<string>, projects: Set<string>): Promise<void> {
+  const relativePath = ".env.example";
+  const text = await readRegularTextFile(root, relativePath);
+  if (text === undefined) return;
+  projects.add("Environment template");
+
+  const entries = text.split(/\r?\n/);
+  for (let index = 0; index < entries.length; index += 1) {
+    const line = entries[index]?.trim() ?? "";
+    if (!line || line.startsWith("#")) continue;
+    const candidate = line.startsWith("export ") ? line.slice(7).trim() : line;
+    const match = candidate.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=/);
+    const name = match?.[1];
+    if (!name || environmentNames.has(name)) continue;
+    pushFinding(findings, {
+      code: "ENVIRONMENT_VARIABLE_NAME_MISSING",
+      severity: "info",
+      title: `Environment variable ${name} is not set`,
+      detail: "The variable name is listed in .env.example but is absent from this process environment. No variable values were read.",
+      evidence: `.env.example line ${index + 1}: ${name}=…`,
+      recommendation: "Set this variable if it is required for the task you are running; mark optional values in project documentation.",
+      file: relativePath,
+      line: index + 1,
+    });
+  }
+}
+
+async function detectCompose(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
+  const files = ["compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"];
+  for (const file of files) {
+    const text = await readRegularTextFile(root, file);
+    if (text === undefined) continue;
+    projects.add("Docker Compose");
+    try {
+      const data: unknown = parseYaml(text);
+      if (!data || typeof data !== "object" || Array.isArray(data) || !("services" in data)) {
+        pushFinding(findings, {
+          code: "COMPOSE_SERVICES_MISSING",
+          severity: "warning",
+          title: "Compose configuration has no services mapping",
+          detail: "The file parsed as YAML but does not contain a top-level services mapping.",
+          evidence: `${file}: expected a top-level services key`,
+          recommendation: "Add the services mapping or rename/remove this file if it is not a Compose configuration.",
+          file,
+        });
+      } else {
+        const services = (data as { services?: unknown }).services;
+        if (!services || typeof services !== "object" || Object.keys(services).length === 0) {
+          pushFinding(findings, {
+            code: "COMPOSE_SERVICES_EMPTY",
+            severity: "warning",
+            title: "Compose services mapping is empty",
+            detail: "No Compose services were found in this configuration.",
+            evidence: `${file}: services mapping is empty`,
+            recommendation: "Add at least one service or remove the unused Compose file.",
+            file,
+          });
+        } else {
+          pushFinding(findings, {
+            code: "COMPOSE_CONFIG_PARSED",
+            severity: "info",
+            title: "Docker Compose configuration parsed",
+            detail: `RepoReady found ${Object.keys(services).length} service definition(s). No containers were started.`,
+            evidence: `${file}: services mapping is present`,
+            recommendation: "Use Docker Compose’s own config validation before deployment if you need full interpolation and engine-level checks.",
+            file,
+          });
+        }
+      }
+    } catch (error) {
+      pushFinding(findings, {
+        code: "COMPOSE_YAML_INVALID",
+        severity: "error",
+        title: "Docker Compose file is not valid YAML",
+        detail: "The YAML parser rejected this file. Parser snippets are suppressed so configuration values are not echoed into reports.",
+        evidence: `${file}: parser error (${error instanceof Error ? error.name : "unknown parser error"})`,
+        recommendation: "Correct the YAML syntax, then rerun RepoReady.",
+        file,
+      });
+    }
+  }
+}
+
+export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
+  const root = path.resolve(options.root);
+  const findings: Finding[] = [];
+  const projects = new Set<string>();
+  const environmentNames = new Set(options.environmentNames ?? Object.keys(process.env));
+
+  await detectNodeProject(root, findings, projects);
+  await detectPythonProject(root, findings, projects);
+  await detectEnvironmentExample(root, findings, environmentNames, projects);
+  await detectCompose(root, findings, projects);
+
+  if (projects.size === 0) {
+    pushFinding(findings, {
+      code: "NO_SUPPORTED_PROJECT_FOUND",
+      severity: "info",
+      title: "No supported project configuration found",
+      detail: "RepoReady did not find Node.js, Python, .env.example, or Docker Compose configuration in this directory.",
+      evidence: root,
+      recommendation: "Run RepoReady from the project root or use --root to select it.",
+    });
+  }
+
+  return {
+    schemaVersion: 1,
+    root,
+    scannedAt: new Date().toISOString(),
+    detectedProjects: [...projects].sort(),
+    findings,
+    summary: summarize(findings),
+  };
+}

@@ -1,0 +1,70 @@
+# RepoReady
+
+**Find what is stopping a repository from running on your machine.** RepoReady compares a project’s declared setup with the tools available locally and returns the evidence, the likely mismatch, and a safe next step.
+
+RepoReady is local-first. It does not need an account, send scan data to a server, change files, install packages, run project scripts, or start containers during a normal scan.
+
+> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and Docker Compose YAML structure. GitHub Actions and Codex MCP integrations are planned; see the development plan and issues.
+
+## Quick start
+
+Requirements: Node.js 22.14 or newer.
+
+```sh
+npm install
+npm run build
+node dist/cli.js scan --root /path/to/your/project
+```
+
+When the npm release is available:
+
+```sh
+npx repoready-env-check scan --root /path/to/your/project
+```
+
+The output includes a finding code, severity, evidence, and a next step. Use JSON for scripts:
+
+```sh
+npx repoready-env-check scan --format json
+```
+
+Use `--strict` to return a failing exit code when the scan finds warnings or errors. Without it, only errors fail the command.
+
+## Current checks
+
+- Compare the active Node.js runtime with exact `.nvmrc`, `.node-version`, and `engines.node` declarations.
+- Detect multiple Node.js lockfiles and a mismatch between `packageManager` and the lockfile.
+- Compare an exact `.python-version` pin and supported `pyproject.toml` `requires-python` comparisons with an available Python interpreter.
+- Compare variable **names** in `.env.example` with the current process environment. Values are not included in findings.
+- Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
+- Render terminal, JSON, or GitHub Actions output.
+
+RepoReady will say when it cannot evaluate a range or configuration. It does not silently treat unsupported syntax as a mismatch.
+
+## Privacy and safety
+
+- `.env` files are never opened. `.env.example` is used only to extract variable names; values are discarded and never displayed.
+- Default scans do not install, execute, or modify project code or configuration.
+- Docker Compose files are parsed as YAML; no Docker command is run and no container is started.
+- Local scans do not require a network connection after installation.
+- The CLI probes Python using fixed `--version` arguments with a short timeout and a reduced environment.
+
+See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Development plan](docs/DEVELOPMENT_PLAN.md).
+
+## Project
+
+- Product: RepoReady
+- GitHub: [chandrakantdubey/repoready](https://github.com/chandrakantdubey/repoready)
+- npm package: `repoready-env-check` (planned)
+- License: MIT
+
+## Development
+
+```sh
+npm install
+npm run typecheck
+npm run build
+node dist/cli.js scan --root .
+```
+
+The project plan is milestone-driven. See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) and the GitHub issues for current scope and next work.

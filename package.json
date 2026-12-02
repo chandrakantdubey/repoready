@@ -1,0 +1,53 @@
+{
+  "name": "repoready-env-check",
+  "version": "0.1.0",
+  "description": "Evidence-first checks for local development environment mismatches",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chandrakantdubey/repoready.git"
+  },
+  "homepage": "https://github.com/chandrakantdubey/repoready#readme",
+  "bugs": {
+    "url": "https://github.com/chandrakantdubey/repoready/issues"
+  },
+  "keywords": [
+    "developer-tools",
+    "environment-diagnostics",
+    "cli",
+    "nodejs",
+    "python",
+    "docker-compose",
+    "codex",
+    "mcp"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "bin": {
+    "repoready": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "gh:bootstrap": "node scripts/bootstrap-github.mjs",
+    "gh:issues": "node scripts/create-issues.mjs",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "detectedProjects": ["Node.js", "Docker Compose"],
+  "summary": { "error": 0, "warning": 2, "info": 1 },
+  "findings": [
+    {
+      "code": "NODE_VERSION_MISMATCH",
+      "severity": "warning",
+      "title": "Installed Node.js does not match the repository pin",
+      "evidence": ".nvmrc: 24; current runtime: 22.23.4",
+      "recommendation": "Switch to the repository’s declared Node.js version, then rerun RepoReady."
+    },
+    {
+      "code": "NODE_MULTIPLE_LOCKFILES",
+      "severity": "warning",
+      "title": "Multiple Node.js lockfiles are present",
+      "evidence": "package-lock.json, pnpm-lock.yaml",
+      "recommendation": "Choose one package manager and remove stale lockfiles."
+    },
+    {
+      "code": "COMPOSE_CONFIG_PARSED",
+      "severity": "info",
+      "title": "Docker Compose configuration parsed",
+      "evidence": "compose.yaml: services mapping is present",
+      "recommendation": "No containers were started."
+    }
+  ]
+}

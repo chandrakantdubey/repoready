@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a RepoReady diagnostic that is wrong, unclear, or unsafe.
+labels: [bug]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Do not include secrets, private source code, or .env contents.
+    validations:
+      required: true
+  - type: input
+    id: finding
+    attributes:
+      label: Finding code
+      placeholder: NODE_VERSION_MISMATCH
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and runtime versions
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Redacted output
+      description: Remove paths, tokens, variable values, and private project details.

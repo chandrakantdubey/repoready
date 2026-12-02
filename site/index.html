@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <meta name="description" content="RepoReady finds why a repository will not run on your machine and shows the evidence behind the fix.">
+    <title>RepoReady — make the repo ready</title>
+    <style>
+      :root { color-scheme: dark; --bg: #0b1220; --panel: #111d2d; --line: #263850; --text: #edf5fb; --muted: #a9b9ca; --mint: #6ee7c2; --blue: #91b9ff; --amber: #ffcf70; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: radial-gradient(circle at 82% 0%, #172c40 0, var(--bg) 42rem); color: var(--text); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+      a { color: var(--mint); text-underline-offset: .2em; }
+      .wrap { width: min(1100px, calc(100% - 40px)); margin: 0 auto; }
+      header { padding: 24px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+      .brand { font-weight: 760; letter-spacing: -.04em; font-size: 1.2rem; }
+      nav { display: flex; gap: 22px; font-size: .92rem; }
+      nav a { color: var(--muted); text-decoration: none; }
+      .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 50px; align-items: center; padding: 80px 0 66px; }
+      .eyebrow { color: var(--mint); font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .13em; }
+      h1 { margin: 14px 0 18px; max-width: 650px; font-size: clamp(2.8rem, 7vw, 5.4rem); line-height: .98; letter-spacing: -.07em; }
+      .lead { color: var(--muted); max-width: 590px; font-size: 1.15rem; }
+      .actions { display: flex; gap: 14px; align-items: center; margin-top: 28px; flex-wrap: wrap; }
+      .button { display: inline-flex; padding: 11px 17px; border-radius: 9px; background: var(--mint); color: #07131b; font-weight: 750; text-decoration: none; }
+      .secondary { color: var(--text); font-weight: 650; }
+      .terminal { overflow: hidden; border: 1px solid #34506a; border-radius: 16px; background: #08111c; box-shadow: 0 26px 90px #0008; }
+      .terminal-head { display: flex; gap: 7px; padding: 14px 17px; border-bottom: 1px solid #1c2c3d; color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #60768b; }
+      pre { margin: 0; padding: 22px; color: #cbd8e5; font: 13px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+      .warn { color: var(--amber); } .ok { color: var(--mint); } .dim { color: #7890a8; }
+      section { padding: 52px 0; border-top: 1px solid #1e2d40; }
+      h2 { margin: 0 0 12px; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.05em; }
+      .section-lead { color: var(--muted); max-width: 720px; }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+      .card { padding: 20px; border: 1px solid var(--line); border-radius: 13px; background: #101b29bb; }
+      .card h3 { margin: 0 0 7px; font-size: 1rem; }
+      .card p { margin: 0; color: var(--muted); font-size: .94rem; }
+      .tag { display: inline-block; margin-bottom: 12px; color: var(--blue); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+      .note { padding: 15px 18px; border-left: 3px solid var(--mint); background: #10252a; color: #c5d8d8; border-radius: 0 8px 8px 0; }
+      footer { padding: 28px 0 42px; color: var(--muted); font-size: .9rem; }
+      @media (max-width: 760px) { .hero { grid-template-columns: 1fr; gap: 32px; padding: 56px 0 42px; } .grid { grid-template-columns: 1fr; } nav { gap: 13px; } }
+      @media (max-width: 480px) { nav a:nth-child(2) { display: none; } .wrap { width: min(100% - 28px, 1100px); } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">RepoReady<span style="color:var(--mint)">.</span></div>
+        <nav aria-label="Main navigation">
+          <a href="#how">How it works</a>
+          <a href="#checks">Checks</a>
+          <a href="https://github.com/chandrakantdubey/repoready">GitHub ↗</a>
+        </nav>
+      </header>
+      <main>
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Evidence first. Local by default.</div>
+            <h1>Make the repo ready.</h1>
+            <p class="lead">Find why a project will not run on your machine. RepoReady checks the setup you already have, points to the mismatch, and shows a safer next step.</p>
+            <div class="actions">
+              <a class="button" href="https://github.com/chandrakantdubey/repoready">Explore the project</a>
+              <a class="secondary" href="#how">See how it works ↓</a>
+            </div>
+          </div>
+          <div class="terminal" aria-label="Example RepoReady terminal report">
+            <div class="terminal-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span style="margin-left:8px">repoready scan</span></div>
+            <pre><span class="dim">$</span> repoready scan
+RepoReady scan: ./sample-app
+Detected: Node.js, Python, Docker Compose
+Findings: 0 error(s), 2 warning(s), 1 info
+
+<span class="warn">[WARNING] NODE_VERSION_MISMATCH</span>
+  At: .nvmrc
+  Expected Node 24; current runtime is Node 22.
+  Evidence: .nvmrc: 24; current: 22.23.4
+  Next: switch to the repository's pinned runtime.
+
+<span class="warn">[WARNING] NODE_MULTIPLE_LOCKFILES</span>
+  Found package-lock.json and pnpm-lock.yaml.
+  Next: keep one package manager and remove stale locks.
+
+<span class="ok">Scan complete. No files changed.</span></pre>
+          </div>
+        </div>
+        <section id="how">
+          <div class="eyebrow">The useful part</div>
+          <h2>Diagnose first. Fix with confidence.</h2>
+          <p class="section-lead">Instead of forcing a new environment workflow, RepoReady inspects repository declarations and local tool versions. Every finding is tied to evidence you can check.</p>
+          <div class="grid">
+            <article class="card"><span class="tag">01 / Inspect</span><h3>Read the project contract</h3><p>Look at runtime pins, package metadata, lockfiles, environment templates, and Compose configuration.</p></article>
+            <article class="card"><span class="tag">02 / Compare</span><h3>Find the mismatch</h3><p>Compare declared setup with the available runtime and report conflicts without running project code.</p></article>
+            <article class="card"><span class="tag">03 / Verify</span><h3>Rerun after the fix</h3><p>Use the evidence and suggested next step, then scan again to confirm the setup is aligned.</p></article>
+          </div>
+        </section>
+        <section id="checks">
+          <div class="eyebrow">Current scope</div>
+          <h2>Built around real project files.</h2>
+          <div class="grid">
+            <article class="card"><h3>Node.js</h3><p>Runtime pins, package manager declarations, and conflicting lockfiles.</p></article>
+            <article class="card"><h3>Python</h3><p>Exact interpreter pins and supported Python requirement comparisons.</p></article>
+            <article class="card"><h3>Local configuration</h3><p>Environment variable names and Docker Compose YAML structure. No values are shown; no containers are started.</p></article>
+          </div>
+        </section>
+        <section>
+          <div class="note"><strong>Early development.</strong> GitHub Actions and Codex MCP integrations are in the roadmap. The CLI is the first deliverable; use the GitHub repository for current status.</div>
+        </section>
+      </main>
+      <footer>RepoReady · MIT licensed · <a href="https://github.com/chandrakantdubey/repoready">Source and roadmap</a></footer>
+    </div>
+  </body>
+</html>
