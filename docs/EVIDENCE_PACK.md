@@ -8,7 +8,7 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | All 17 cases pass locally and on the nine-job Node 22/24/26 Linux/macOS/Windows matrix | [`test/scan.test.js`](../test/scan.test.js), [CI for `2847181`](https://github.com/chandrakantdubey/repoready/actions/runs/46836842184) |
+| Automated tests | All 17 cases pass locally and on the nine-job Node 22/24/26 Linux/macOS/Windows matrix | [`test/scan.test.js`](../test/scan.test.js), [CI for `a9d4f81`](https://github.com/chandrakantdubey/repoready/actions/runs/46837080056) |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
 | Live URL or runnable release with clear setup | Live Docs page deployed; preparing the first runnable CLI release artifact | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
@@ -22,7 +22,7 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
 | Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, TOML/Compose parsing, reporters, the read-only Codex MCP server, and a copyable GitHub Actions workflow | In progress |
-| Test | Seventeen Node test-runner cases cover Node/Python requirements, multi-interpreter detection, secret-safe output, Compose parsing, non-execution of project scripts, MCP stdio/workspace boundaries, GitHub annotation escaping, workflow permissions, and invoking the installed CLI through a symlink | All 17 pass locally and across the nine-job Node 22/24/26 Linux/macOS/Windows matrix for [`2847181`](https://github.com/chandrakantdubey/repoready/actions/runs/46836842184) |
+| Test | Seventeen Node test-runner cases cover Node/Python requirements, multi-interpreter detection, secret-safe output, Compose parsing, non-execution of project scripts, MCP stdio/workspace boundaries, GitHub annotation escaping, workflow permissions, and invoking the installed CLI through a symlink | All 17 pass locally and across the nine-job Node 22/24/26 Linux/macOS/Windows matrix for [`a9d4f81`](https://github.com/chandrakantdubey/repoready/actions/runs/46837080056) |
 | Review | Manual source/safety review, review of official competition requirements, install smoke test, and CI review | Install path and nine-job matrix reviewed; continue the broader product/privacy review |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
 | Ship | Public repository and deployed Pages site; package tarball is verified through a fresh local global install | GitHub Release publication pending |
