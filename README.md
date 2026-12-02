@@ -41,6 +41,8 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 - Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
 - Render terminal, JSON, or GitHub Actions output.
 
+See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md), [finding code registry](docs/FINDINGS.md), and [JSON result schema v1](docs/SCAN_RESULT_V1.md) for exact file coverage, limitations, and the structured output contract.
+
 ## Codex MCP
 
 RepoReady can expose the same scanner to Codex through a local, read-only MCP server. After building the project, register it with `codex mcp add` and explicitly select the workspace:

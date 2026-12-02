@@ -24,7 +24,7 @@
 | Malformed input crashes or hangs the scanner | Use bounded parsers and fixed timeout probes; return explicit findings. |
 | CI token allows a pull request to modify the repository | `contents: read`; no write token, secrets, PR comments, or `pull_request_target`. |
 | MCP call modifies the workspace | Expose scan/detail tools only, marked read-only; no write-capable tools exist in the integration. |
-| Release artifact is not traceable | Use npm trusted publishing with GitHub Actions OIDC and registry provenance when eligible. |
+| Release artifact is not traceable | Publish versioned GitHub Release tarballs with a SHA-256 sidecar; use npm trusted publishing with GitHub Actions OIDC and provenance when eligible. |
 
 ## Out of scope for initial release
 

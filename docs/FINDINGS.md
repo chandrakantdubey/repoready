@@ -1,0 +1,29 @@
+# Finding code registry
+
+Finding codes are stable identifiers for automation. Existing codes keep their meaning and default severity. New codes may be added; consumers should handle unknown codes and must not assume this registry is a closed enum.
+
+| Code | Default severity | Evidence source | Meaning and recommended response |
+|---|---|---|---|
+| `NODE_PACKAGE_JSON_INVALID` | error | `package.json` | JSON parsing failed; correct the syntax. |
+| `NODE_MULTIPLE_LOCKFILES` | warning | Known root-level lockfiles | Multiple package-manager lockfiles are present; keep the intended manager’s lockfile. |
+| `NODE_PACKAGE_MANAGER_MISMATCH` | warning | `package.json`, detected lockfile | Declared manager differs from the first recognized lockfile; align the declaration and lockfile. |
+| `NODE_PIN_NOT_EXACT` | info | `.nvmrc` or `.node-version` | Pin is an alias/range RepoReady cannot compare; use a fixed version if exact checking is desired. |
+| `NODE_ENGINE_RANGE_INVALID` | error | `package.json` | `engines.node` is not a valid npm semver range; correct it. |
+| `NODE_ENGINE_RANGE_MISMATCH` | warning | `package.json`, current Node.js runtime | Current Node.js is outside `engines.node`; activate a supported runtime. |
+| `NODE_PINS_CONFLICT` | warning | `.nvmrc`, `.node-version` | Exact version pins disagree; align the declarations. |
+| `NODE_VERSION_MISMATCH` | warning | Node version pin, current Node.js runtime | Current Node.js does not match an exact pin; switch to the declared version. |
+| `PYTHON_PIN_NOT_EXACT` | info | `.python-version` | Pin is not a numeric version RepoReady compares; use a fixed version for exact checking. |
+| `PYTHON_PYPROJECT_INVALID` | error | `pyproject.toml` | TOML parsing failed; correct the syntax. |
+| `PYTHON_REQUIREMENT_NOT_EVALUATED` | info | `pyproject.toml` | `requires-python` syntax is unsupported or invalid; review it with Python packaging tools. |
+| `PYTHON_METADATA_CONFLICT` | warning | `.python-version`, `pyproject.toml` | Exact pin conflicts with `requires-python`; align them. |
+| `PYTHON_NOT_FOUND` | warning | Python metadata and fixed interpreter probes | No supported Python command was found; install or activate an appropriate interpreter. |
+| `PYTHON_INTERPRETERS_DETECTED` | info | Fixed Python interpreter probes | One or more interpreter commands returned versions; choose the command used by the project. |
+| `PYTHON_INTERPRETERS_DIFFER` | info | Fixed Python interpreter probes | Available Python commands select different versions; choose the project’s interpreter explicitly. |
+| `PYTHON_VERSION_MISMATCH` | warning | `.python-version`, interpreter probe | A Python command differs from the exact pin; use a matching command. |
+| `PYTHON_REQUIREMENT_MISMATCH` | warning | `pyproject.toml`, interpreter probe | A Python command is outside `requires-python`; use a supported interpreter. |
+| `ENVIRONMENT_VARIABLE_NAME_MISSING` | info | `.env.example`, process variable names | A template name is absent from the current process environment; set it only if needed for the task. |
+| `COMPOSE_SERVICES_MISSING` | warning | Recognized Compose YAML file | YAML has no top-level `services` mapping; add one or remove the misidentified file. |
+| `COMPOSE_SERVICES_EMPTY` | warning | Recognized Compose YAML file | `services` is empty; add a service or remove the unused file. |
+| `COMPOSE_CONFIG_PARSED` | info | Recognized Compose YAML file | YAML contains a non-empty service mapping; use Docker Compose validation for engine/interpolation checks. |
+| `COMPOSE_YAML_INVALID` | error | Recognized Compose YAML file | YAML parsing failed; correct the syntax. Parser snippets are omitted from reports. |
+| `NO_SUPPORTED_PROJECT_FOUND` | info | Selected scan root | No recognized root-level configuration was found; select the project root or add a supported manifest. |

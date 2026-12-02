@@ -4,6 +4,7 @@ import { access, chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import Ajv from "ajv";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parse as parseYaml } from "yaml";
@@ -37,6 +38,56 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), "0.1.0");
+});
+
+test("scan results validate against the published JSON schema v1", async () => {
+  const root = await makeWorkspace({
+    "package.json": JSON.stringify({ name: "schema-fixture", engines: { node: ">=22 <27" } }),
+    ".env.example": "PUBLIC_NAME=example-only-secret-value\n",
+  });
+  const schemaPath = path.join(process.cwd(), "schemas", "scan-result.v1.schema.json");
+  const schema = JSON.parse(await readFile(schemaPath, "utf8"));
+  const validate = new Ajv({ allErrors: true }).compile(schema);
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.equal(validate(result), true, new Ajv().errorsText(validate.errors));
+  assert.equal(validate({ ...result, schemaVersion: 2 }), false);
+  assert.equal(JSON.stringify(result).includes("example-only-secret-value"), false);
+});
+
+test("finding registry documents every code emitted by the scanner", async () => {
+  const source = await readFile(path.join(process.cwd(), "src", "scan.ts"), "utf8");
+  const registry = await readFile(path.join(process.cwd(), "docs", "FINDINGS.md"), "utf8");
+  const sourceCodes = [...source.matchAll(/code:\s*"([A-Z][A-Z0-9_]+)"/g)].map((match) => match[1]);
+  const documentedCodes = [...registry.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \|/gm)].map((match) => match[1]);
+
+  assert.deepEqual([...new Set(documentedCodes)].sort(), [...new Set(sourceCodes)].sort());
+  assert.equal(documentedCodes.length, new Set(documentedCodes).size);
+});
+
+test("supported configuration guide lists every root-level file the scanner reads", async () => {
+  const documentation = await readFile(path.join(process.cwd(), "docs", "SUPPORTED_CONFIGS.md"), "utf8");
+  const supportedFiles = [
+    "package.json",
+    ".nvmrc",
+    ".node-version",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lock",
+    "bun.lockb",
+    ".python-version",
+    "pyproject.toml",
+    "requirements.txt",
+    ".env.example",
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+  ];
+
+  for (const file of supportedFiles) assert.ok(documentation.includes(`\`${file}\``), `missing documentation for ${file}`);
 });
 
 test("accepts a Node.js engine range that includes the active runtime", async () => {
@@ -135,6 +186,7 @@ test("reports malformed pyproject TOML without exposing parser snippets", async 
 test("MCP exposes structured read-only scan tools and rejects paths outside its workspace", async () => {
   const root = await makeWorkspace({
     "package.json": JSON.stringify({ name: "mcp-fixture", engines: { node: "<1" } }),
+    "empty/.keep": "",
   });
   const outside = await makeWorkspace({ "package.json": JSON.stringify({ name: "outside" }) });
   const clientTransport = new StdioClientTransport({
@@ -157,6 +209,12 @@ test("MCP exposes structured read-only scan tools and rejects paths outside its 
     assert.equal(scan.isError, undefined);
     assert.equal(scan.structuredContent.root, ".");
     assert.ok(scan.structuredContent.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"));
+
+    const emptyScan = await client.callTool({ name: "scan_workspace", arguments: { root: "empty" } });
+    assert.equal(emptyScan.isError, undefined);
+    assert.equal(emptyScan.structuredContent.root, "empty");
+    assert.ok(emptyScan.structuredContent.findings.some((item) => item.code === "NO_SUPPORTED_PROJECT_FOUND"));
+    assert.equal(JSON.stringify(emptyScan.structuredContent).includes(root), false);
 
     const details = await client.callTool({
       name: "get_finding_details",
@@ -264,6 +322,12 @@ test("parses Compose files without running containers and suppresses parser snip
   });
   const validResult = await scanWorkspace({ root: validRoot, environmentNames: [] });
   assert.ok(validResult.findings.some((item) => item.code === "COMPOSE_CONFIG_PARSED"));
+
+  const invalidServicesRoot = await makeWorkspace({
+    "compose.yaml": "services: [not-a-mapping]\n",
+  });
+  const invalidServicesResult = await scanWorkspace({ root: invalidServicesRoot, environmentNames: [] });
+  assert.ok(invalidServicesResult.findings.some((item) => item.code === "COMPOSE_SERVICES_MISSING"));
 
   const invalidRoot = await makeWorkspace({
     "compose.yaml": "services:\n  web: [secret-parser-fragment\n",

@@ -433,7 +433,17 @@ async function detectCompose(root: string, findings: Finding[], projects: Set<st
         });
       } else {
         const services = (data as { services?: unknown }).services;
-        if (!services || typeof services !== "object" || Object.keys(services).length === 0) {
+        if (!services || typeof services !== "object" || Array.isArray(services)) {
+          pushFinding(findings, {
+            code: "COMPOSE_SERVICES_MISSING",
+            severity: "warning",
+            title: "Compose configuration has no services mapping",
+            detail: "The file parsed as YAML but does not contain a top-level services mapping.",
+            evidence: `${file}: expected a top-level services mapping`,
+            recommendation: "Add the services mapping or rename/remove this file if it is not a Compose configuration.",
+            file,
+          });
+        } else if (Object.keys(services).length === 0) {
           pushFinding(findings, {
             code: "COMPOSE_SERVICES_EMPTY",
             severity: "warning",

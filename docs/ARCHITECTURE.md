@@ -40,4 +40,4 @@ scanWorkspace(root)
 
 ## Data flow
 
-The scan result contains an ISO timestamp, selected root, detected project labels, findings, and severity counts. Findings contain a stable code, severity, title, detail, evidence, recommendation, and optional source path/line. The JSON schema will be versioned before external consumers rely on it.
+The scan result contains a schema version, ISO timestamp, selected root, detected project labels, findings, and severity counts. Findings contain a stable code, severity, title, detail, evidence, recommendation, and optional source path/line. Schema v1 is published in `schemas/scan-result.v1.schema.json`; breaking field changes require a new schema version. Exact file coverage and finding meanings are maintained in `docs/SUPPORTED_CONFIGS.md` and `docs/FINDINGS.md`.

@@ -30,8 +30,15 @@
   },
   "files": [
     "dist",
+    "SECURITY.md",
+    "docs/DEVELOPMENT_PLAN.md",
+    "docs/FINDINGS.md",
     "docs/GITHUB_ACTIONS.md",
     "docs/MCP.md",
+    "docs/SCAN_RESULT_V1.md",
+    "docs/SUPPORTED_CONFIGS.md",
+    "docs/THREAT_MODEL.md",
+    "schemas",
     "examples/github-actions/repoready.yml",
     "README.md",
     "LICENSE"
@@ -56,6 +63,7 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "^22.20.7",
     "@types/semver": "^7.7.1",
+    "ajv": "8.20.0",
     "typescript": "^6.0.3"
   },
   "publishConfig": {

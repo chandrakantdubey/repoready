@@ -21,6 +21,7 @@ RepoReady diagnoses local development setup mismatches with concrete evidence an
 - Terminal, JSON, GitHub Actions, and MCP responses must use the same finding model.
 - Do not include secret values, credentials, or full environment dumps in logs or reports.
 - Update README and the development plan when scope or supported formats change.
+- Keep `docs/SUPPORTED_CONFIGS.md`, `docs/FINDINGS.md`, and `schemas/scan-result.v1.schema.json` aligned with scanner behavior; update `docs/SCAN_RESULT_V1.md` for contract changes.
 - Keep dependencies small and pin them through `package-lock.json`.
 - Add or update automated regression tests for scanner behavior and safety boundaries.
 - Run `npm run typecheck` and `npm test` before committing implementation changes.
