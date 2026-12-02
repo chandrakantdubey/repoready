@@ -30,6 +30,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [ ] Broader and explicit file-format support
 - [x] Narrowly scoped finding suppressions
 - [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix
+- [x] Privacy, file-path, process-probe, and workflow supply-chain audit; full-SHA action pins and secret-redaction coverage verified in the nine-job matrix (metadata file-size limit remains follow-up)
 - [ ] Installation and troubleshooting documentation
 
 ## Release

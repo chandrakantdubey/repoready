@@ -24,4 +24,6 @@ All workflow actions are pinned to official commit SHAs, checkout credentials ar
 
 Residual: metadata file size limits are not enforced yet, and Python commands resolved through PATH remain external programs.
 
-Local verification: 37 test cases, 36 passing with one Windows-only skip; typecheck passes. Cross-platform CI for this audit change is pending.
+Verification: 37 test cases and typecheck pass in the nine-job Linux/macOS/Windows × Node 22/24/26 matrix for commit [`2d228af`](https://github.com/chandrakantdubey/repoready/commit/2d228af) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46864891636)).
+
+Disposition: acceptance criteria are complete. Metadata file-size limits remain a separate hardening follow-up; Python executables resolved through PATH remain external programs by design.
