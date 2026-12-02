@@ -14,11 +14,11 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
-- Runnable CLI release published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0>. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
+- Runnable CLI release 0.2.0 published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0>. Its SHA-256, global install, scan behavior, and MCP tools were checked from the downloaded asset. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now has 26 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, environment policy, documentation drift, and installed-bin behavior. The Windows-specific case is skipped on other platforms; the updated matrix run is pending.
+- Automated test suite has 26 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, environment policy, documentation drift, and installed-bin behavior. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for `ba17b5a`; the Windows-only case ran in the Windows jobs.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision

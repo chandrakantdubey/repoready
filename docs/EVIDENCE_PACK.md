@@ -8,9 +8,9 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | 26 cases: 25 pass on this platform and one Windows-specific case is skipped here; the updated matrix run is pending | [`test/scan.test.js`](../test/scan.test.js), [previous nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46839972731) |
+| Automated tests | 26 cases; 25 pass locally and the Windows-only case is exercised in CI. All nine Linux/macOS/Windows × Node 22/24/26 jobs pass. | [`test/scan.test.js`](../test/scan.test.js), [nine-job CI run for `ba17b5a`](https://github.com/chandrakantdubey/repoready/actions/runs/46843976034) |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
-| Live URL or runnable release with clear setup | Live Docs page and runnable CLI release are public; the release URL has been installed and smoke-tested | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [RepoReady 0.1.0 release](https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0), [`README.md`](../README.md) |
+| Live URL or runnable release with clear setup | Live Docs page and RepoReady 0.2.0 are public; release checksum, CLI install, scan behavior, and MCP tools were verified from the public asset | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [RepoReady 0.2.0 release](https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
 
 ## Official lifecycle stages
@@ -21,12 +21,12 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 |---|---|---|
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
-| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, versioned environment policy, TOML/Compose parsing, reporters, read-only Codex MCP server, and copyable GitHub Actions workflow | In progress |
-| Test | Twenty-six Node test-runner cases cover Node/Python requirements, required/optional/conditional/ignored environment policy, Windows case-insensitive variable names, invalid config fallback, secret-safe output, Compose parsing, non-execution of project scripts, MCP workspace boundaries, GitHub annotations, installed CLI symlinks, JSON Schema v1, docs/code registry drift, and supported-file documentation | 25 pass and one Windows-specific case is skipped locally; the nine-job matrix run is pending |
-| Review | Manual source/safety review, review of official competition requirements, install smoke test, and CI review | Install path and nine-job matrix reviewed; continue the broader product/privacy review |
+| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, versioned environment policy, TOML/Compose parsing, reporters, read-only Codex MCP server, and copyable GitHub Actions workflow | In progress; continue the cross-platform acceptance corpus and narrowly scoped suppressions |
+| Test | Twenty-six Node test-runner cases cover Node/Python requirements, required/optional/conditional/ignored environment policy, Windows case-insensitive variable names, invalid config fallback, secret-safe output, Compose parsing, non-execution of project scripts, MCP workspace boundaries, GitHub annotations, installed CLI symlinks, JSON Schema v1, docs/code registry drift, and supported-file documentation | All nine Linux/macOS/Windows × Node 22/24/26 jobs passed for [`ba17b5a`](https://github.com/chandrakantdubey/repoready/actions/runs/46843976034); the Windows-only test runs there |
+| Review | Manual source/safety review, review of official competition requirements, install smoke test, and CI review | 0.2.0 source/config review and public install/MCP smoke test complete; broader privacy review remains open |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
-| Ship | Public repository, deployed Pages site, and versioned CLI release with setup instructions and checksum | Complete: [RepoReady 0.1.0](https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0); installed from the public URL and verified |
-| Automate | GitHub Actions build/typecheck/test, user onboarding example, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Nine-job CI passes for [`bdf0857`](https://github.com/chandrakantdubey/repoready/actions/runs/46837417453); Pages deployment passed for [`2847181`](https://github.com/chandrakantdubey/repoready/actions/runs/46836842469); npm OIDC publishing still needs registry-side setup |
+| Ship | Public repository, deployed Pages site, and versioned CLI release with setup instructions and checksum | Complete for 0.2.0: [release](https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0); public tarball checksum, global CLI install, scan exit behavior, and MCP tool discovery verified |
+| Automate | GitHub Actions build/typecheck/test, user onboarding example, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Nine-job CI passes for [`ba17b5a`](https://github.com/chandrakantdubey/repoready/actions/runs/46843976034); Pages deployment passed for [`bb569c0`](https://github.com/chandrakantdubey/repoready/actions/runs/46843254632); npm OIDC publishing still needs registry-side setup |
 
 ## Codex capabilities used
 
@@ -39,6 +39,7 @@ For each meaningful session, record the capabilities used and link the output. E
 - GitHub Actions CI and Pages deployment evidence.
 - GitHub Actions CI and Pages deployment evidence for commit [`a0d8da8`](https://github.com/chandrakantdubey/repoready/commit/a0d8da8).
 - Fresh global installation from an npm tarball in an isolated `/tmp` prefix, with version and scan output verified; this exposed and then verified the fix for the POSIX global-bin symlink entry point.
+- Downloaded the public 0.2.0 GitHub Release assets, verified the SHA-256 sidecar, installed from the release URL, and connected an MCP client to confirm the packaged read-only tools.
 - npm registry and upstream documentation research to select a PEP 440 parser compatible with the project’s Node.js range.
 - Official MCP TypeScript SDK v2 and Codex configuration research; local client/server stdio integration test.
 
@@ -54,6 +55,7 @@ Record the task, files/commits, checks run, actual outcome, and human review. Do
 | 2026-12-02 | GitHub Actions onboarding guide/workflow, site integration page, and workflow safety assertion | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commit a0d8da8](https://github.com/chandrakantdubey/repoready/commit/a0d8da8), [nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46833877146), [Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/46833877441) |
 | 2026-12-02 | Fixed the global CLI symlink entry point, executable package mode, and release-tarball setup; closed the two verified onboarding/site issues | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commit 2847181](https://github.com/chandrakantdubey/repoready/commit/2847181), [17-test nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46836842184), [Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/46836842469) |
 | 2026-12-02 | Published and smoke-tested RepoReady 0.1.0 from a versioned GitHub Release tarball; verified CLI scan, MCP tools, and downloaded artifact checksum | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Release](https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0), [17-test nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46837417453), [SHA-256 asset](https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz.sha256) |
+| 2026-12-02 | Added and released versioned environment policy, fixed Windows case-insensitive duplicate names, and verified the public 0.2.0 CLI/MCP tarball | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Release](https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0), [26-test nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46843976034), [SHA-256 asset](https://github.com/chandrakantdubey/repoready/releases/download/0.2.0/repoready-env-check-0.2.0.tgz.sha256) |
 
 For future sessions, record the model and effort label shown by the Codex UI. If the interface does not expose one, say so rather than guessing.
 
@@ -71,8 +73,8 @@ For future sessions, record the model and effort label shown by the Codex UI. If
 
 - Public repository: https://github.com/chandrakantdubey/repoready
 - Live docs/demo: https://chandrakantdubey.github.io/repoready/
-- Runnable CLI release: https://github.com/chandrakantdubey/repoready/releases/tag/0.1.0
-- SHA-256 sidecar: https://github.com/chandrakantdubey/repoready/releases/download/0.1.0/repoready-env-check-0.1.0.tgz.sha256
+- Runnable CLI release: https://github.com/chandrakantdubey/repoready/releases/tag/0.2.0
+- SHA-256 sidecar: https://github.com/chandrakantdubey/repoready/releases/download/0.2.0/repoready-env-check-0.2.0.tgz.sha256
 - npm registry package: not published yet; npm trusted publisher setup remains open.
 - Submission form: https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform
 - Formal window: one month from the workshop date. User-provided workshop date: 2026-11-15; calculated deadline: 2026-12-15.
