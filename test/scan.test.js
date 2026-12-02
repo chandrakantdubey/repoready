@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { access, chmod, mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { access, chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { parse as parseYaml } from "yaml";
+import { writeGitHubReport } from "../dist/reporters.js";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
 
 const temporaryRoots = new Set();
@@ -166,6 +168,58 @@ test("MCP exposes structured read-only scan tools and rejects paths outside its 
     if (connected) await client.close();
     else await clientTransport.close();
   }
+});
+
+test("writes a GitHub summary and escapes annotation control characters", async () => {
+  const root = await makeWorkspace({});
+  const summaryPath = path.join(root, "summary.md");
+  const output = [];
+  const originalWrite = process.stdout.write;
+  const originalSummaryPath = process.env.GITHUB_STEP_SUMMARY;
+  process.stdout.write = (chunk) => {
+    output.push(String(chunk));
+    return true;
+  };
+  process.env.GITHUB_STEP_SUMMARY = summaryPath;
+
+  try {
+    await writeGitHubReport({
+      schemaVersion: 1,
+      root: ".",
+      scannedAt: "2026-12-02T00:00:00.000Z",
+      detectedProjects: [],
+      findings: [{
+        code: "TEST_WARNING",
+        severity: "warning",
+        title: "Configuration warning",
+        detail: "A warning\n::error file=forged::injected",
+        evidence: "config evidence",
+        recommendation: "Review the config",
+        file: "config:name,part.yml",
+        line: 2,
+      }],
+      summary: { error: 0, warning: 1, info: 0 },
+    });
+
+    assert.equal(output.join(""), "::warning file=config%3Aname%2Cpart.yml,line=2,title=TEST_WARNING::Configuration warning: A warning%0A::error file=forged::injected\n");
+    const summary = await readFile(summaryPath, "utf8");
+    assert.match(summary, /## RepoReady environment scan/);
+    assert.match(summary, /TEST_WARNING/);
+  } finally {
+    process.stdout.write = originalWrite;
+    if (originalSummaryPath === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+    else process.env.GITHUB_STEP_SUMMARY = originalSummaryPath;
+  }
+});
+
+test("example GitHub workflow uses pull_request and read-only permissions", async () => {
+  const workflowPath = path.join(process.cwd(), "examples", "github-actions", "repoready.yml");
+  const source = await readFile(workflowPath, "utf8");
+  const workflow = parseYaml(source);
+  assert.ok(workflow.on.pull_request !== undefined);
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  assert.match(workflow.jobs.repoready.steps.at(-1).run, /--format github/);
+  assert.doesNotMatch(source, /pull_request_target|secrets\./);
 });
 
 test("detects conflicting lockfiles and package-manager declarations", async () => {

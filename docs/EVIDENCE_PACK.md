@@ -22,11 +22,11 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 | Understand | User-described goal, product choice, and market/competition review recorded in the development plan | In progress; validate the pain with representative repositories |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
 | Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, TOML/Compose parsing, reporters, and the read-only Codex MCP server | In progress |
-| Test | Fourteen Node test-runner cases cover Node/Python requirements, multi-interpreter detection, secret-safe output, Compose parsing, non-execution of project scripts, and MCP stdio/workspace boundaries | 14 pass locally; MCP cross-platform CI pending |
+| Test | Sixteen Node test-runner cases cover Node/Python requirements, multi-interpreter detection, secret-safe output, Compose parsing, non-execution of project scripts, MCP stdio/workspace boundaries, GitHub annotation escaping, and workflow permissions | 16 pass locally; this commit’s CI pending |
 | Review | Manual source/safety review, review of official competition requirements, and CI review | In progress |
 | Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, and this evidence index | Initial documentation complete; update as scope ships |
 | Ship | Public repository and deployed Pages site; publish a runnable CLI release before final submission | In progress |
-| Automate | GitHub Actions build/typecheck/test, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Initial automation complete; release automation needs npm publisher setup |
+| Automate | GitHub Actions build/typecheck/test, user onboarding example, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Initial automation complete; release automation needs npm publisher setup |
 
 ## Codex capabilities used
 
@@ -48,7 +48,7 @@ Record the task, files/commits, checks run, actual outcome, and human review. Do
 |---|---|---|---|---|
 | 2026-12-02 | Repository setup, competition compliance review, semver support, and baseline tests | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commits](https://github.com/chandrakantdubey/repoready/commits/main), [tests](../test/scan.test.js) |
 | 2026-12-02 | Python PEP 440/TOML checks, per-command interpreter discovery, and five additional regression cases | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commit 1d0fb20](https://github.com/chandrakantdubey/repoready/commit/1d0fb20), [CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46831177111) |
-| 2026-12-02 | Read-only Codex MCP server, selected-workspace boundary checks, and stdio integration coverage | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | Local changes pending commit and cross-platform CI |
+| 2026-12-02 | Read-only Codex MCP server, selected-workspace boundary checks, and stdio integration coverage | GPT-6 (Codex session context) | Not exposed to the agent in the session context; do not infer or backfill | [Commit 4a4c4e8](https://github.com/chandrakantdubey/repoready/commit/4a4c4e8), [nine-job CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46833142890), local npm package dry run |
 
 For future sessions, record the model and effort label shown by the Codex UI. If the interface does not expose one, say so rather than guessing.
 

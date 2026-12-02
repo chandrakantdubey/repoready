@@ -50,6 +50,10 @@ codex mcp add repoready -- node /absolute/path/to/repoready/dist/cli.js mcp --ro
 
 See [MCP setup and workspace boundaries](docs/MCP.md) for the full Codex configuration, available tools, and security behavior.
 
+## GitHub Actions
+
+RepoReady can write a job summary and file annotations with `--format github`. See the [copyable workflow and exit behavior](docs/GITHUB_ACTIONS.md); it uses read-only permissions and does not run scripts from the scanned project.
+
 RepoReady will say when it cannot evaluate a range or configuration. It does not silently treat unsupported syntax as a mismatch.
 
 ## Privacy and safety

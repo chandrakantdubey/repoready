@@ -1,0 +1,26 @@
+name: RepoReady environment check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repoready:
+    name: Diagnose development setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Scan project setup
+        run: npx --yes repoready-env-check@0.1.0 scan --format github

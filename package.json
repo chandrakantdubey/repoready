@@ -30,7 +30,9 @@
   },
   "files": [
     "dist",
+    "docs/GITHUB_ACTIONS.md",
     "docs/MCP.md",
+    "examples/github-actions/repoready.yml",
     "README.md",
     "LICENSE"
   ],

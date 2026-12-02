@@ -17,7 +17,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now covers 14 core behavior, safety, and MCP integration cases; expand it with each new scanner feature.
+- Automated test suite now covers 16 core behavior, safety, MCP, and GitHub Actions workflow/reporting cases; expand it with each new scanner feature.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
