@@ -2,7 +2,7 @@
 
 ## Public repository setup
 
-The project is intended to live at `chandrakantdubey/repoready`. Create it as public, push the `main` branch, and keep issues enabled. The repository bootstrap script adds project labels and milestone groups; the issue script publishes the maintained backlog from `docs/backlog/`.
+The public project is at `chandrakantdubey/repoready`. The `main` branch is connected to the remote, Pages uses GitHub Actions, and the issue tracker is enabled. The repository bootstrap script adds project labels and milestone groups; the issue script publishes the maintained backlog from `docs/backlog/`.
 
 ```sh
 npm run gh:bootstrap

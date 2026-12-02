@@ -17,7 +17,8 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 
 - [ ] GitHub Actions onboarding docs and sample workflow
 - [ ] Read-only local MCP server for Codex
-- [ ] User-facing GitHub Pages demo and setup guide
+- [x] Initial static product page and sample report deployed to GitHub Pages
+- [ ] Complete end-user install/setup guide and wire it to the released CLI
 
 ## Product hardening
 

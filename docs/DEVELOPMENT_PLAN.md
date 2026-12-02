@@ -7,6 +7,14 @@
 **Target:** A useful, public, solo-built release for the Build with Codex challenge
 **Schedule:** Milestone-driven. The sequence below shows dependencies, not week-by-week deadlines; work continues at the pace needed for a complete product.
 
+## Initial project setup completed
+
+- Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
+- GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
+- Milestone groups, project labels, and the issue backlog are available in the repository.
+- CI builds and type-checks the project on the configured operating-system/runtime matrix.
+- Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
+
 ## 1. Product decision
 
 RepoReady is a cross-platform developer setup checker. It helps answer: “Why does this repository fail to run on this machine, and what is the safest next step?”

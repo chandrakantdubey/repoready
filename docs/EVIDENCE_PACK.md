@@ -32,5 +32,5 @@ For each meaningful Codex session, record:
 
 - Public repository: https://github.com/chandrakantdubey/repoready
 - Runnable release: to be added
-- Live demo/docs: to be added
+- Live demo/docs: https://chandrakantdubey.github.io/repoready/
 - Submission URL: to be added
