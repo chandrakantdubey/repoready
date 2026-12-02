@@ -1,2 +1,2 @@
 [project]
-requires-python = ">=99"
+requires-python = "===PRIVATE_PYTHON_RANGE_SECRET"

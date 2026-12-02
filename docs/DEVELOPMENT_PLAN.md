@@ -18,7 +18,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 36 cases and 19 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction, CLI exits, symlinks, and workspace boundaries. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for 7d9d09d, with Python 3.12 installed on each runner.
+- Automated test suite has 37 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, CLI exits, symlinks, and workspace boundaries. Local test and typecheck runs pass; the updated nine-job Linux/macOS/Windows × Node 22/24/26 matrix is pending.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision

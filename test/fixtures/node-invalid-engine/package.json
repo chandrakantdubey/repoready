@@ -1,4 +1,4 @@
 {
   "name": "repoready-fixture-node-invalid",
-  "engines": { "node": "not-a-semver-range" }
+  "engines": { "node": "PRIVATE_INVALID_ENGINE_SECRET" }
 }

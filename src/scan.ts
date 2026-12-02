@@ -13,6 +13,8 @@ import type { EnvironmentPolicy, FindingSuppression } from "./config.js";
 import { readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
+const supportedPackageManagers = new Set(["npm", "pnpm", "yarn", "bun"]);
+
 interface VersionParts {
   major: number;
   minor?: number;
@@ -137,8 +139,11 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
     });
   }
 
-  const packageManager = typeof packageData.packageManager === "string"
+  const declaredPackageManager = typeof packageData.packageManager === "string"
     ? packageData.packageManager.split("@")[0]
+    : undefined;
+  const packageManager = declaredPackageManager && supportedPackageManagers.has(declaredPackageManager)
+    ? declaredPackageManager
     : undefined;
   const lockManager = presentLocks[0] === "package-lock.json" || presentLocks[0] === "npm-shrinkwrap.json"
     ? "npm"
@@ -175,7 +180,7 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
         severity: "info",
         title: `Cannot compare the Node.js version in ${file}`,
         detail: "This pin uses a moving alias or a range that RepoReady does not evaluate yet.",
-        evidence: `${file}: ${firstLine}`,
+        evidence: file + ": pin is not in a numeric version format RepoReady can compare.",
         recommendation: "Keep using your version manager; for an exact comparison, use a fixed version or rely on the package.json engine range.",
         file,
         line: 1,
@@ -192,7 +197,7 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
         severity: "error",
         title: "package.json has an invalid Node.js engine range",
         detail: "RepoReady could not parse engines.node as a valid semantic-version range.",
-        evidence: `package.json: engines.node=${engineNode}`,
+        evidence: "package.json: engines.node is not a valid semantic-version range.",
         recommendation: "Correct the engines.node range using valid npm semver syntax, then rerun RepoReady.",
         file: "package.json",
       });
@@ -201,8 +206,8 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
         code: "NODE_ENGINE_RANGE_MISMATCH",
         severity: "warning",
         title: "Installed Node.js is outside the supported engine range",
-        detail: `This CLI is running on Node.js ${process.versions.node}; package.json allows ${engineNode}.`,
-        evidence: `package.json: engines.node=${engineNode}; current runtime: ${process.versions.node}`,
+        detail: "This CLI is running on Node.js " + process.versions.node + "; the declared package engine range does not include it.",
+        evidence: "package.json: engines.node range; current runtime: " + process.versions.node,
         recommendation: "Switch to a Node.js version allowed by the package engine range, then rerun RepoReady.",
         file: "package.json",
       });
@@ -295,7 +300,7 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
         severity: "info",
         title: "Cannot compare the Python version pin",
         detail: "This pin is not a simple exact version.",
-        evidence: `.python-version: ${firstLine}`,
+        evidence: ".python-version does not contain a numeric version RepoReady can compare.",
         recommendation: "Use an exact version if the project requires a fixed interpreter, or rely on pyproject.toml’s supported-version range.",
         file: ".python-version",
         line: 1,
@@ -329,7 +334,7 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
       severity: "info",
       title: "Python requirement uses unsupported or invalid syntax",
       detail: "RepoReady could not interpret this requires-python specifier using PEP 440 rules.",
-      evidence: `pyproject.toml: requires-python=${requirement}`,
+      evidence: "pyproject.toml contains a Python version requirement RepoReady cannot evaluate.",
       recommendation: "Review this requirement with the project’s Python packaging tools; RepoReady does not infer a mismatch.",
       file: "pyproject.toml",
     });
@@ -342,8 +347,8 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
         code: "PYTHON_METADATA_CONFLICT",
         severity: "warning",
         title: "Python version pin conflicts with project metadata",
-        detail: `.python-version pins Python ${expected.raw}, but pyproject.toml requires ${requirement}.`,
-        evidence: `.python-version: ${expected.raw}; pyproject.toml: requires-python=${requirement}`,
+        detail: "The numeric Python pin conflicts with the supported-version range declared in pyproject.toml.",
+        evidence: ".python-version and pyproject.toml declare incompatible Python metadata.",
         recommendation: "Align the exact interpreter pin with the supported Python range.",
         file: ".python-version",
       });
@@ -359,7 +364,7 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
       severity: "warning",
       title: "No Python interpreter was found on PATH",
       detail: "This machine did not expose a Python interpreter through RepoReady’s fixed version probes.",
-      evidence: `${sourceFile ? `${sourceFile}: ${expected?.raw}; ` : ""}pyproject.toml: requires-python=${requirement ?? "not declared"}; probes tried: ${process.platform === "win32" ? "py -3, python, python3" : "python3, python"}`,
+      evidence: "Python version metadata is present; probes tried: " + (process.platform === "win32" ? "py -3, python, python3" : "python3, python"),
       recommendation: "Install or activate an interpreter supported by the project, then rerun RepoReady.",
       ...(sourceFile ? { file: sourceFile } : requirement !== undefined ? { file: "pyproject.toml" } : {}),
     });
@@ -407,8 +412,8 @@ async function detectPythonProject(root: string, findings: Finding[], projects: 
           code: "PYTHON_REQUIREMENT_MISMATCH",
           severity: "warning",
           title: "Python command is outside the supported requirement",
-          detail: `${interpreter.source} reports Python ${interpreter.version}; pyproject.toml requires ${requirement}.`,
-          evidence: `pyproject.toml: requires-python=${requirement}; ${interpreter.source}: Python ${interpreter.version}`,
+          detail: interpreter.source + " reports Python " + interpreter.version + "; this version is outside the requirement declared in pyproject.toml.",
+          evidence: "pyproject.toml declares a supported Python range; " + interpreter.source + " reports Python " + interpreter.version,
           recommendation: "Use an interpreter that satisfies requires-python, then rerun RepoReady.",
           file: "pyproject.toml",
         });

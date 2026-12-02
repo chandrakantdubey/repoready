@@ -1,4 +1,5 @@
-import { lstat, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open } from "node:fs/promises";
 import path from "node:path";
 
 export async function readRegularTextFile(root: string, relativePath: string): Promise<string | undefined> {
@@ -6,12 +7,21 @@ export async function readRegularTextFile(root: string, relativePath: string): P
   const rootPrefix = `${path.resolve(root)}${path.sep}`;
   if (absolutePath !== path.resolve(root) && !absolutePath.startsWith(rootPrefix)) return undefined;
 
+  let handle;
   try {
-    const info = await lstat(absolutePath);
-    if (!info.isFile() || info.isSymbolicLink()) return undefined;
-    return await readFile(absolutePath, "utf8");
+    const linkInfo = await lstat(absolutePath);
+    if (!linkInfo.isFile() || linkInfo.isSymbolicLink()) return undefined;
+
+    const noFollow = process.platform === "win32" ? 0 : constants.O_NOFOLLOW ?? 0;
+    const nonBlocking = process.platform === "win32" ? 0 : constants.O_NONBLOCK ?? 0;
+    handle = await open(absolutePath, constants.O_RDONLY | noFollow | nonBlocking);
+    const openedInfo = await handle.stat();
+    if (!openedInfo.isFile() || openedInfo.dev !== linkInfo.dev || openedInfo.ino !== linkInfo.ino) return undefined;
+    return await handle.readFile("utf8");
   } catch {
     return undefined;
+  } finally {
+    await handle?.close().catch(() => {});
   }
 }
 

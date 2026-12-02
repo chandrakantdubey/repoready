@@ -1,0 +1,2 @@
+[project]
+requires-python = "PRIVATE_PYTHON_RANGE_SECRET"

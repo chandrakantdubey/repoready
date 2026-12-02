@@ -79,6 +79,7 @@
         "recommendationIncludes": "Correct the engines.node range"
       }
     ],
+    "forbiddenText": ["PRIVATE_INVALID_ENGINE_SECRET"],
     "cli": { "default": 1, "strict": 1 }
   },
   "node-lock-conflict": {
@@ -179,7 +180,73 @@
         "recommendationIncludes": "Use an interpreter that satisfies requires-python"
       }
     ],
+    "forbiddenText": ["PRIVATE_PYTHON_RANGE_SECRET"],
     "cli": { "default": 0, "strict": 1 }
+  },
+  "privacy-redaction": {
+    "requiresPython": true,
+    "allowAdditionalCodes": ["PYTHON_INTERPRETERS_DIFFER"],
+    "expected": [
+      {
+        "code": "NODE_ENGINE_RANGE_MISMATCH",
+        "severity": "warning",
+        "file": "package.json",
+        "recommendationIncludes": "Switch to a Node.js version allowed by the package engine range"
+      },
+      {
+        "code": "NODE_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".nvmrc",
+        "recommendationIncludes": "Keep using your version manager"
+      },
+      {
+        "code": "PYTHON_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".python-version",
+        "recommendationIncludes": "Use an exact version"
+      },
+      {
+        "code": "PYTHON_REQUIREMENT_NOT_EVALUATED",
+        "severity": "info",
+        "file": "pyproject.toml",
+        "recommendationIncludes": "Review this requirement with the project’s Python packaging tools"
+      },
+      {
+        "code": "PYTHON_INTERPRETERS_DETECTED",
+        "severity": "info",
+        "file": null,
+        "recommendationIncludes": "Use the interpreter command that matches the project"
+      },
+      {
+        "code": "ENVIRONMENT_VARIABLE_NAME_MISSING",
+        "severity": "info",
+        "file": ".env.example",
+        "recommendationIncludes": "Declare this variable"
+      },
+      {
+        "code": "REPOREADY_CONFIG_INVALID",
+        "severity": "error",
+        "file": ".repoready.toml",
+        "recommendationIncludes": "version 1 or version 2 format"
+      },
+      {
+        "code": "COMPOSE_YAML_INVALID",
+        "severity": "error",
+        "file": "compose.yaml",
+        "recommendationIncludes": "Correct the YAML syntax"
+      }
+    ],
+    "forbiddenText": [
+      "PRIVATE-ENGINE-SECRET",
+      "PRIVATE_PACKAGE_MANAGER_SECRET",
+      "PRIVATE_NODE_PIN_SECRET",
+      "PRIVATE_PYTHON_PIN_SECRET",
+      "PRIVATE_PYTHON_RANGE_SECRET",
+      "PRIVATE_ENV_VALUE_SECRET",
+      "PRIVATE_CONFIG_SECRET",
+      "PRIVATE_YAML_SECRET"
+    ],
+    "cli": { "default": 1, "strict": 1 }
   },
   "python-missing-runtime": {
     "pythonRuntime": "missing",
@@ -189,8 +256,15 @@
         "severity": "warning",
         "file": ".python-version",
         "recommendationIncludes": "Install or activate an interpreter supported by the project"
+      },
+      {
+        "code": "PYTHON_REQUIREMENT_NOT_EVALUATED",
+        "severity": "info",
+        "file": "pyproject.toml",
+        "recommendationIncludes": "Review this requirement with the project’s Python packaging tools"
       }
     ],
+    "forbiddenText": ["PRIVATE_PYTHON_MISSING_REQUIREMENT_SECRET"],
     "cli": { "default": 0, "strict": 1 }
   },
   "environment-redaction": {

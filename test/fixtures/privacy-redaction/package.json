@@ -1,0 +1,5 @@
+{
+  "name": "repoready-fixture-privacy-redaction",
+  "packageManager": "PRIVATE_PACKAGE_MANAGER_SECRET@1",
+  "engines": { "node": ">=999.0.0-PRIVATE-ENGINE-SECRET" }
+}

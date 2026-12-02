@@ -9,7 +9,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parse as parseYaml } from "yaml";
 import { FINDING_SEVERITY_BY_CODE, isSuppressibleFindingCode } from "../dist/finding-codes.js";
-import { writeGitHubReport } from "../dist/reporters.js";
+import { renderMarkdown, renderText, writeGitHubReport } from "../dist/reporters.js";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
 
 const temporaryRoots = new Set();
@@ -81,8 +81,29 @@ test("checked-in repository fixtures match their findings, redaction, and CLI co
     }
 
     const report = JSON.stringify(result);
+    const reportViews = [report, renderText(result), renderMarkdown(result)];
+    if (scenario.forbiddenText?.length) {
+      const originalWrite = process.stdout.write;
+      const originalSummaryPath = process.env.GITHUB_STEP_SUMMARY;
+      const output = [];
+      try {
+        delete process.env.GITHUB_STEP_SUMMARY;
+        process.stdout.write = (chunk) => {
+          output.push(String(chunk));
+          return true;
+        };
+        await writeGitHubReport(result);
+      } finally {
+        process.stdout.write = originalWrite;
+        if (originalSummaryPath === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+        else process.env.GITHUB_STEP_SUMMARY = originalSummaryPath;
+      }
+      reportViews.push(output.join(""));
+    }
     for (const forbidden of scenario.forbiddenText ?? []) {
-      assert.equal(report.includes(forbidden), false, fixtureName + " report leaked " + forbidden);
+      for (const view of reportViews) {
+        assert.equal(view.includes(forbidden), false, fixtureName + " report leaked " + forbidden);
+      }
     }
 
     if (scenario.cli) {
@@ -466,6 +487,7 @@ test("reports malformed pyproject TOML without exposing parser snippets", async 
 test("MCP exposes structured read-only scan tools and rejects paths outside its workspace", async () => {
   const root = await makeWorkspace({
     "package.json": JSON.stringify({ name: "mcp-fixture", engines: { node: "<1" } }),
+    ".nvmrc": "PRIVATE_MCP_PIN_SECRET\n",
     "empty/.keep": "",
   });
   const outside = await makeWorkspace({ "package.json": JSON.stringify({ name: "outside" }) });
@@ -489,6 +511,7 @@ test("MCP exposes structured read-only scan tools and rejects paths outside its 
     assert.equal(scan.isError, undefined);
     assert.equal(scan.structuredContent.root, ".");
     assert.ok(scan.structuredContent.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"));
+    assert.equal(JSON.stringify(scan.structuredContent).includes("PRIVATE_MCP_PIN_SECRET"), false);
 
     const emptyScan = await client.callTool({ name: "scan_workspace", arguments: { root: "empty" } });
     assert.equal(emptyScan.isError, undefined);
@@ -571,6 +594,10 @@ test("example GitHub workflow uses pull_request and read-only permissions", asyn
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.match(workflow.jobs.repoready.steps.at(-1).run, /--format github/);
   assert.doesNotMatch(source, /pull_request_target|secrets\./);
+  const actionSteps = workflow.jobs.repoready.steps.filter((step) => step.uses);
+  assert.ok(actionSteps.every((step) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/.test(step.uses)));
+  const checkout = actionSteps.find((step) => step.uses.startsWith("actions/checkout@"));
+  assert.equal(checkout?.with?.["persist-credentials"], false);
 });
 
 test("CI acceptance matrix installs Python 3.12 on every supported operating system", async () => {
@@ -578,11 +605,12 @@ test("CI acceptance matrix installs Python 3.12 on every supported operating sys
   const workflow = parseYaml(workflowText);
   const build = workflow.jobs.build;
   const steps = build.steps;
-  const pythonSetup = steps.find((step) => step.uses === "actions/setup-python@v7");
+  const pythonSetup = steps.find((step) => step.uses?.startsWith("actions/setup-python@"));
   const testStep = steps.find((step) => step.run === "npm test");
 
   assert.deepEqual(build.strategy.matrix.os, ["ubuntu-latest", "macos-latest", "windows-latest"]);
   assert.deepEqual(build.strategy.matrix.node, [22, 24, 26]);
+  assert.match(pythonSetup?.uses ?? "", /^actions\/setup-python@[0-9a-f]{40}$/);
   assert.equal(pythonSetup?.with?.["python-version"], "3.12");
   assert.equal(testStep?.env?.REPOREADY_CI_PYTHON, "1");
 });
@@ -591,9 +619,23 @@ test("Pages deployment waits for the site artifact upload job", async () => {
   const workflowText = await readFile(path.join(process.cwd(), ".github", "workflows", "pages.yml"), "utf8");
   const workflow = parseYaml(workflowText);
 
-  assert.equal(workflow.jobs.build.steps.some((step) => step.uses === "actions/upload-pages-artifact@v4"), true);
+  assert.equal(workflow.jobs.build.steps.some((step) => step.uses?.startsWith("actions/upload-pages-artifact@")), true);
   assert.deepEqual(workflow.jobs.deploy.needs, "build");
-  assert.equal(workflow.jobs.deploy.steps.some((step) => step.uses === "actions/deploy-pages@v4"), true);
+  assert.equal(workflow.jobs.deploy.steps.some((step) => step.uses?.startsWith("actions/deploy-pages@")), true);
+});
+
+test("pins repository workflows to full GitHub Action SHAs with Dependabot updates enabled", async () => {
+  const workflowFiles = ["ci.yml", "pages.yml", "publish.yml"];
+  for (const file of workflowFiles) {
+    const workflow = parseYaml(await readFile(path.join(process.cwd(), ".github", "workflows", file), "utf8"));
+    for (const job of Object.values(workflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        if (step.uses) assert.match(step.uses, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, file + " action is not SHA-pinned");
+      }
+    }
+  }
+  const dependabot = parseYaml(await readFile(path.join(process.cwd(), ".github", "dependabot.yml"), "utf8"));
+  assert.ok(dependabot.updates.some((update) => update["package-ecosystem"] === "github-actions"));
 });
 
 test("detects conflicting lockfiles and package-manager declarations", async () => {

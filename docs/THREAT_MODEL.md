@@ -2,33 +2,51 @@
 
 ## Assets
 
-- Repository configuration and source paths.
-- Environment-variable names and CI findings.
-- Developer trust in the diagnostic and its recommendations.
-- The integrity of releases and GitHub workflows.
+- Project configuration and the selected scan root.
+- Environment-variable names and generated findings.
+- Developer trust in diagnostic output and recommendations.
+- GitHub workflow and release integrity.
 
 ## Trust boundaries
 
-- The selected repository is untrusted input. Files may be malformed, huge, or symlinks.
-- `.repoready.toml` is untrusted configuration. It is parsed as data, never executed, and accepts only versioned environment-name policies and exact finding suppressions.
-- Local executables found on `PATH` are external programs. The scanner probes only fixed version commands with a timeout and a reduced environment.
-- GitHub Actions may run against a contributor’s pull request. Workflows must not expose secrets or grant write access to the scan job.
-- The MCP server receives one selected workspace root at startup. Tool paths are relative to it, resolved before scanning, and rejected if they traverse or resolve outside it.
+- The selected repository is untrusted input. Known root-level metadata may be malformed, oversized, or replaced while it is being scanned.
+- RepoReady configuration is untrusted data. It is parsed, never executed, and accepts only versioned environment-name policies and exact finding suppressions.
+- Local executables found on PATH are external programs. Python probes use fixed version commands, a reduced environment, a timeout, and bounded output.
+- Pull request content is untrusted. CI uses a read-only token, does not persist checkout credentials, and does not pass repository secrets to the scan.
+- The MCP server resolves one selected workspace at startup. Tool paths must be relative to that root and are checked both lexically and after canonical path resolution.
+
+## Data handling
+
+- RepoReady never opens .env files. It reads variable names from .env.example and .repoready.toml, and reads only the names of variables in the current process environment.
+- Reports do not contain environment-variable values. They show variable names where needed to explain a missing requirement.
+- Findings avoid echoing raw configuration strings. Invalid syntax uses fixed explanations; comparisons may show parsed numeric versions, recognized package-manager names, and source file paths.
+- Parser exceptions are caught without including parser snippets. JSON, TOML, YAML, semver, and Python requirement errors do not print raw configuration lines.
+- CLI output includes the scan root selected by the user. MCP results use a relative root label.
+
+## File access and process probes
+
+- File readers resolve fixed metadata names under the selected root and reject paths outside it.
+- Before reading, the scanner checks that a known metadata path is a regular file and not a symlink. On POSIX it opens with no-follow and nonblocking flags; on all platforms it compares the opened file identity with the earlier file status before reading. This prevents a symlink swap from redirecting the read.
+- Lockfile detection uses lstat only and never reads lockfile contents.
+- Python probes try only py -3, python, and python3 on Windows, or python3 and python elsewhere. They pass only PATH and the Windows command-resolution variables, time out after two seconds, and accept at most 1 KiB of command output.
+- RepoReady does not run project scripts, package managers, build tools, containers, or arbitrary commands.
 
 ## Threats and controls
 
 | Threat | Control |
 |---|---|
-| Secret values appear in output | Never open `.env`; read only variable names from `.env.example` and `.repoready.toml`; do not include environment values or parser snippets in errors. |
-| Malicious project script executes during scan | Do not run package scripts, install hooks, Makefiles, Docker, or arbitrary commands. |
-| Path traversal or symlink escapes workspace | Validate each MCP subpath against the canonical selected root and reject paths that resolve outside it; ignore symlinks for known config files. |
-| Malformed input crashes or hangs the scanner | Catch JSON/TOML/YAML parse failures, suppress parser snippets, and bound Python probes; explicit limits on known-file sizes remain a hardening follow-up. |
-| Invalid or conflicting policy silently changes environment results | Validate the complete `.repoready.toml` policy before use; emit an error and apply none of it when invalid. |
-| A broad suppression hides unrelated or blocking findings | Version 2 requires an exact finding code and root-level file; unknown codes are rejected, and errors cannot be suppressed. Suppression reasons are required but are not echoed into reports. |
-| CI token allows a pull request to modify the repository | `contents: read`; no write token, secrets, PR comments, or `pull_request_target`. |
-| MCP call modifies the workspace | Expose scan/detail tools only, marked read-only; no write-capable tools exist in the integration. |
-| Release artifact is not traceable | Publish versioned GitHub Release tarballs with a SHA-256 sidecar; use npm trusted publishing with GitHub Actions OIDC and provenance when eligible. |
+| Environment values appear in reports | Never open .env; read only names from .env.example and .repoready.toml; regression canaries check JSON, terminal, GitHub annotation/summary, and MCP output. |
+| A configuration value is copied into an error | Use static parser and syntax explanations; do not emit raw invalid pins, requirements, package-manager values, or parser snippets. |
+| A repository script runs during scan | No package scripts, install hooks, Makefiles, Docker commands, or repository-provided executables are started. |
+| A symlink or traversal reads outside the selected root | Resolve known paths under the root, reject symlinks, use no-follow opens where available, verify opened-file identity, and canonicalize MCP roots and subpaths. |
+| A parser crashes or hangs on malformed input | Catch parser errors and suppress their text; Python probes have time and output bounds. |
+| A very large metadata file exhausts memory or parser time | Known-file size limits are not yet enforced. The scanner reads selected metadata fully into memory; this remains a hardening follow-up. |
+| PATH points to an unexpected Python executable | Probe only fixed version commands with a reduced environment, a two-second timeout, and a 1 KiB output cap. The executable resolved through PATH is still external and must be trusted by the machine running RepoReady. |
+| Pull request code obtains a write token or checkout credential | Workflows grant contents: read, checkout sets persist-credentials: false, and no secrets, PR comments, or pull_request_target are used. |
+| A GitHub Action tag changes without review | Repository workflows pin actions to full commit SHAs; Dependabot checks GitHub Actions weekly and changes require review. |
+| Pages or npm publishing receives broad permissions | Pages write and OIDC permissions are confined to the deploy job; npm OIDC permission is confined to the release-tag publish job. Registry trusted-publisher setup and environment protections remain release follow-ups. |
+| MCP changes files or escapes its selected workspace | MCP exposes only read-only scan/detail tools, labels results with relative paths, and rejects absolute, traversing, or out-of-root paths. |
 
-## Out of scope for initial release
+## Residual risks and scope
 
-This tool is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to run. It reports configuration evidence and setup mismatches only.
+The scanner is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to execute. Python probes intentionally execute the installed interpreter selected through PATH. Very large metadata files are not size-limited yet. CLI output includes the selected scan root, and reports include environment-variable names where needed; users should review logs before sharing them publicly.
