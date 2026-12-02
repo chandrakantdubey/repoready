@@ -4,7 +4,8 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 
 | Code | Default severity | Evidence source | Meaning and recommended response |
 |---|---|---|---|
-| `REPOREADY_CONFIG_INVALID` | error | `.repoready.toml` | Configuration syntax or policy is invalid; correct it using the version 1 configuration guide. |
+| `REPOREADY_CONFIG_INVALID` | error | `.repoready.toml` | Configuration syntax or policy is invalid; correct it using the version 1 or 2 configuration guide. |
+| `FINDING_SUPPRESSION_APPLIED` | info | `.repoready.toml` | One or more warning/info findings were omitted by exact code-and-file rules; review those rules periodically. |
 | `NODE_PACKAGE_JSON_INVALID` | error | `package.json` | JSON parsing failed; correct the syntax. |
 | `NODE_MULTIPLE_LOCKFILES` | warning | Known root-level lockfiles | Multiple package-manager lockfiles are present; keep the intended manager’s lockfile. |
 | `NODE_PACKAGE_MANAGER_MISMATCH` | warning | `package.json`, detected lockfile | Declared manager differs from the first recognized lockfile; align the declaration and lockfile. |

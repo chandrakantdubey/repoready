@@ -9,7 +9,7 @@ import semver from "semver";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
 import { environmentNameKey, readRepoReadyConfig } from "./config.js";
-import type { EnvironmentPolicy } from "./config.js";
+import type { EnvironmentPolicy, FindingSuppression } from "./config.js";
 import { readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
@@ -58,6 +58,35 @@ export function evaluatePythonRequirement(version: string, requirement: string):
 
 function pushFinding(findings: Finding[], finding: Finding): void {
   findings.push(finding);
+}
+
+function applyFindingSuppressions(findings: Finding[], suppressions: FindingSuppression[]): Finding[] {
+  if (suppressions.length === 0) return findings;
+
+  const retained: Finding[] = [];
+  const suppressed: Finding[] = [];
+  for (const finding of findings) {
+    const matched = finding.severity !== "error" && suppressions.some(
+      (rule) => rule.code === finding.code && rule.file === finding.file,
+    );
+    if (matched) suppressed.push(finding);
+    else retained.push(finding);
+  }
+
+  if (suppressed.length > 0) {
+    const targets = [...new Set(suppressed.map((finding) => `${finding.code} in ${finding.file}`))];
+    retained.push({
+      code: "FINDING_SUPPRESSION_APPLIED",
+      severity: "info",
+      title: `Suppressed ${suppressed.length} finding${suppressed.length === 1 ? "" : "s"} by project policy`,
+      detail: "RepoReady omitted matching warning or informational findings under .repoready.toml. Suppression reasons are kept in the config file and are not copied into reports.",
+      evidence: targets.join("; "),
+      recommendation: "Review the exact code-and-file suppression rules periodically and remove any that no longer apply.",
+      file: ".repoready.toml",
+    });
+  }
+
+  return retained;
 }
 
 function summarize(findings: Finding[]): Record<Severity, number> {
@@ -541,12 +570,14 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
     });
   }
 
+  const finalFindings = applyFindingSuppressions(findings, config.suppressions);
+
   return {
     schemaVersion: 1,
     root,
     scannedAt: new Date().toISOString(),
     detectedProjects: [...projects].sort(),
-    findings,
-    summary: summarize(findings),
+    findings: finalFindings,
+    summary: summarize(finalFindings),
   };
 }

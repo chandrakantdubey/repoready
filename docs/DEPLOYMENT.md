@@ -17,10 +17,10 @@ Both scripts use the GitHub CLI’s active login. The issue script uses stable m
 
 ## GitHub Release package
 
-The current runnable distribution is the npm tarball attached to an unprefixed version tag, such as `0.2.0`. It is intentionally separate from the `v*` tag pattern that triggers npm publishing.
+The current runnable distribution is the npm tarball attached to an unprefixed version tag, such as `0.3.0`. It is intentionally separate from the `v*` tag pattern that triggers npm publishing.
 
 1. From the reviewed commit, run `npm ci`, `npm run typecheck`, and `npm test`.
-2. Build the tarball with `npm pack` and create a SHA-256 sidecar with `sha256sum repoready-env-check-0.2.0.tgz > repoready-env-check-0.2.0.tgz.sha256`.
+2. Build the tarball with `npm pack` and create a SHA-256 sidecar with `sha256sum repoready-env-check-0.3.0.tgz > repoready-env-check-0.3.0.tgz.sha256`.
 3. Attach both files to a GitHub Release using the unprefixed version tag and target the reviewed commit.
 4. Download the release asset, verify the checksum with `sha256sum -c`, install the tarball URL in a clean npm prefix, then verify `repoready --version`, a scan, and MCP tool discovery.
 

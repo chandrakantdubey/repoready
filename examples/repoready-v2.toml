@@ -1,0 +1,11 @@
+version = 2
+
+[environment]
+required = ["DATABASE_URL"]
+optional = ["APP_PORT", "LOG_LEVEL"]
+ignore = ["OLD_EXPERIMENTAL_FLAG"]
+
+[[suppressions]]
+code = "NODE_VERSION_MISMATCH"
+file = ".nvmrc"
+reason = "The local runtime is intentionally provided by the project's container image."

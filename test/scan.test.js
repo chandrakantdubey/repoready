@@ -8,6 +8,7 @@ import Ajv from "ajv";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parse as parseYaml } from "yaml";
+import { FINDING_SEVERITY_BY_CODE, isSuppressibleFindingCode } from "../dist/finding-codes.js";
 import { writeGitHubReport } from "../dist/reporters.js";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
 
@@ -37,7 +38,7 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
 
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.2.0");
+  assert.equal(result.stdout.trim(), "0.3.0");
 });
 
 test("scan results validate against the published JSON schema v1", async () => {
@@ -60,8 +61,17 @@ test("finding registry documents every code emitted by the scanner", async () =>
   const registry = await readFile(path.join(process.cwd(), "docs", "FINDINGS.md"), "utf8");
   const sourceCodes = sources.flatMap((source) => [...source.matchAll(/code:\s*"([A-Z][A-Z0-9_]+)"/g)].map((match) => match[1]));
   const documentedCodes = [...registry.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \|/gm)].map((match) => match[1]);
+  const documentedSeverities = Object.fromEntries(
+    [...registry.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \| (error|warning|info) \|/gm)].map((match) => [match[1], match[2]]),
+  );
 
-  assert.deepEqual([...new Set(documentedCodes)].sort(), [...new Set(sourceCodes)].sort());
+  assert.deepEqual([...new Set(documentedCodes)].sort(), [...new Set([...sourceCodes, ...Object.keys(FINDING_SEVERITY_BY_CODE)])].sort());
+  assert.deepEqual(documentedSeverities, FINDING_SEVERITY_BY_CODE);
+  for (const [code, severity] of Object.entries(FINDING_SEVERITY_BY_CODE)) {
+    if (isSuppressibleFindingCode(code)) assert.notEqual(severity, "error", `${code} must not suppress an error`);
+  }
+  assert.equal(isSuppressibleFindingCode("NODE_PINS_CONFLICT"), false);
+  assert.equal(isSuppressibleFindingCode("FINDING_SUPPRESSION_APPLIED"), false);
   assert.equal(documentedCodes.length, new Set(documentedCodes).size);
 });
 
@@ -117,6 +127,72 @@ test("ships a RepoReady TOML example accepted by the scanner", async () => {
 
   assert.equal(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID"), false);
   assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"));
+});
+
+test("ships a version 2 config example with an exact finding suppression", async () => {
+  const example = await readFile(path.join(process.cwd(), "examples", "repoready-v2.toml"), "utf8");
+  const root = await makeWorkspace({
+    ".repoready.toml": example,
+    ".nvmrc": "1.0.0\n",
+    "package.json": JSON.stringify({ name: "config-v2-fixture" }),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.equal(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID"), false);
+  assert.equal(result.findings.some((item) => item.code === "NODE_VERSION_MISMATCH"), false);
+  assert.ok(result.findings.some((item) => item.code === "FINDING_SUPPRESSION_APPLIED"));
+  assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"));
+});
+
+test("suppresses only the exact warning code and file and never prints the configured reason", async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 2\n[[suppressions]]\ncode = \"NODE_ENGINE_RANGE_MISMATCH\"\nfile = \"package.json\"\nreason = \"PRIVATE_SUPPRESSION_REASON\"\n",
+    "package.json": JSON.stringify({ name: "suppression-fixture", engines: { node: "<1" } }),
+    "compose.yaml": "services: {}\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const applied = result.findings.find((item) => item.code === "FINDING_SUPPRESSION_APPLIED");
+  const report = JSON.stringify(result);
+
+  assert.equal(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH"), false);
+  assert.ok(result.findings.some((item) => item.code === "COMPOSE_SERVICES_EMPTY"));
+  assert.equal(applied?.severity, "info");
+  assert.ok(applied?.evidence.includes("NODE_ENGINE_RANGE_MISMATCH in package.json"));
+  assert.equal(report.includes("PRIVATE_SUPPRESSION_REASON"), false);
+});
+
+test("rejects unknown, broad, duplicate, and empty-reason suppression rules", async () => {
+  const invalidRules = [
+    '[[suppressions]]\ncode = "UNKNOWN_FINDING"\nfile = "package.json"\nreason = "known issue"\n',
+    '[[suppressions]]\ncode = "NODE_PINS_CONFLICT"\nfile = ".nvmrc"\nreason = "finding has no single source file"\n',
+    '[[suppressions]]\ncode = "NODE_ENGINE_RANGE_MISMATCH"\nfile = "../package.json"\nreason = "known issue"\n',
+    '[[suppressions]]\ncode = "NODE_ENGINE_RANGE_MISMATCH"\nfile = "package.json"\nreason = "  "\n',
+    '[[suppressions]]\ncode = "NODE_ENGINE_RANGE_MISMATCH"\nfile = "package.json"\nreason = "first"\n[[suppressions]]\ncode = "NODE_ENGINE_RANGE_MISMATCH"\nfile = "package.json"\nreason = "duplicate"\n',
+  ];
+
+  for (const rules of invalidRules) {
+    const root = await makeWorkspace({
+      ".repoready.toml": `version = 2\n${rules}`,
+      "package.json": JSON.stringify({ name: "invalid-suppression-fixture", engines: { node: "<1" } }),
+    });
+    const result = await scanWorkspace({ root, environmentNames: [] });
+
+    assert.ok(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID"));
+    assert.ok(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_MISMATCH" || item.code === "NODE_ENGINE_RANGE_INVALID"));
+    assert.equal(result.findings.some((item) => item.code === "FINDING_SUPPRESSION_APPLIED"), false);
+  }
+});
+
+test("rejects error-code suppression and keeps the original error visible", async () => {
+  const root = await makeWorkspace({
+    ".repoready.toml": "version = 2\n[[suppressions]]\ncode = \"NODE_ENGINE_RANGE_INVALID\"\nfile = \"package.json\"\nreason = \"must not suppress errors\"\n",
+    "package.json": JSON.stringify({ name: "error-suppression-fixture", engines: { node: "not-a-range" } }),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.ok(result.findings.some((item) => item.code === "REPOREADY_CONFIG_INVALID"));
+  assert.ok(result.findings.some((item) => item.code === "NODE_ENGINE_RANGE_INVALID" && item.severity === "error"));
+  assert.equal(result.findings.some((item) => item.code === "FINDING_SUPPRESSION_APPLIED"), false);
 });
 
 test("checks configured environment names even without an env template", async () => {

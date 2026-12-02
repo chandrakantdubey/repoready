@@ -1,6 +1,6 @@
 {
   "name": "repoready-env-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Evidence-first checks for local development environment mismatches",
   "license": "MIT",
   "type": "module",
@@ -42,6 +42,7 @@
     "schemas",
     "examples/github-actions/repoready.yml",
     "examples/repoready.toml",
+    "examples/repoready-v2.toml",
     "README.md",
     "LICENSE"
   ],
