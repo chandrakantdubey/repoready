@@ -11,7 +11,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose YAML parsing without starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 26-case regression suite with temporary repository fixtures, environment-policy validation, published JSON Schema validation, installed CLI-bin coverage, and a Windows-specific case
+- [x] 34-case regression suite with temporary repository fixtures, environment-policy/suppression validation, cross-platform Python discovery and paths, published JSON Schema validation, and installed CLI-bin coverage
 - [ ] Expand fixtures for clean repositories, symlinks, and additional unsupported configuration
 
 ## Integrations
@@ -29,7 +29,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Version 2 exact finding suppressions, v1 migration path, and packaged v2 example
 - [ ] Broader and explicit file-format support
 - [x] Narrowly scoped finding suppressions
-- [ ] Cross-platform behavior and diagnostic accuracy review
+- [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix
 - [ ] Installation and troubleshooting documentation
 
 ## Release

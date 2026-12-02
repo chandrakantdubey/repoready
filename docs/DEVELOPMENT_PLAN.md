@@ -18,7 +18,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 30 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, configuration versioning and suppressions, documentation drift, and installed-bin behavior. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for `9d6cf76`; the Windows-only case ran in the Windows jobs.
+- Automated test suite has 34 cases covering core behavior, safety, MCP, GitHub Actions workflow/reporting, JSON schema, configuration versioning and suppressions, cross-platform Python discovery/source paths, documentation drift, and installed-bin behavior. All nine Linux/macOS/Windows × Node 22/24/26 CI jobs passed for `3e2643d`, with Python 3.12 installed on each runner.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
