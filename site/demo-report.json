@@ -5,7 +5,9 @@
   "detectedProjects": [
     "Docker Compose",
     "Environment template",
-    "Node.js"
+    "GitHub Actions",
+    "Node.js",
+    "Python"
   ],
   "findings": [
     {
@@ -43,6 +45,54 @@
       "recommendation": "Switch to the repository’s declared Node.js version, then rerun RepoReady.",
       "file": ".tool-versions",
       "line": 1
+    },
+    {
+      "code": "PYTHON_INTERPRETERS_DETECTED",
+      "severity": "info",
+      "title": "Python interpreter probes completed",
+      "detail": "RepoReady checks each available command separately; it does not assume which command the project will use.",
+      "evidence": "python3: Python 3.15.2; python: Python 3.15.2",
+      "recommendation": "Use the interpreter command that matches the project’s documented environment."
+    },
+    {
+      "code": "PYTHON_VERSION_MISMATCH",
+      "severity": "warning",
+      "title": "Python command does not match the repository pin",
+      "detail": "python3 reports Python 3.15.2; the repository expects 3.12.0.",
+      "evidence": ".tool-versions:2: 3.12.0; python3: Python 3.15.2",
+      "recommendation": "Use a Python command that resolves to the pinned version, then rerun RepoReady.",
+      "file": ".tool-versions",
+      "line": 2
+    },
+    {
+      "code": "PYTHON_VERSION_MISMATCH",
+      "severity": "warning",
+      "title": "Python command does not match the repository pin",
+      "detail": "python reports Python 3.15.2; the repository expects 3.12.0.",
+      "evidence": ".tool-versions:2: 3.12.0; python: Python 3.15.2",
+      "recommendation": "Use a Python command that resolves to the pinned version, then rerun RepoReady.",
+      "file": ".tool-versions",
+      "line": 2
+    },
+    {
+      "code": "CI_RUNTIME_VERSION_MISMATCH",
+      "severity": "warning",
+      "title": "GitHub Actions Node.js version does not match project requirements",
+      "detail": "The CI runtime declaration in .github/workflows/ci.yml conflicts with a supported project pin or range.",
+      "evidence": "CI versions: 22; project: .tool-versions: 24.0.0",
+      "recommendation": "Align the CI version input with the project pin/range, or deliberately widen the project requirement if the CI matrix is intentional.",
+      "file": ".github/workflows/ci.yml",
+      "line": 18
+    },
+    {
+      "code": "CI_RUNTIME_VERSION_MISMATCH",
+      "severity": "warning",
+      "title": "GitHub Actions Python version does not match project requirements",
+      "detail": "The CI runtime declaration in .github/workflows/ci.yml conflicts with a supported project pin or range.",
+      "evidence": "CI versions: 3.11; project: .tool-versions: 3.12.0",
+      "recommendation": "Align the CI version input with the project pin/range, or deliberately widen the project requirement if the CI matrix is intentional.",
+      "file": ".github/workflows/ci.yml",
+      "line": 21
     },
     {
       "code": "ENVIRONMENT_VARIABLE_NAME_MISSING",
@@ -84,7 +134,7 @@
   ],
   "summary": {
     "error": 1,
-    "warning": 5,
-    "info": 2
+    "warning": 9,
+    "info": 3
   }
 }

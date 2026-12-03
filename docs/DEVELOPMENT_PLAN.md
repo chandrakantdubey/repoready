@@ -27,13 +27,18 @@
 
 - [Issue #30](https://github.com/chandrakantdubey/repoready/issues/30) added static support for numeric Node.js and Python pins in `.tool-versions`, the shared file read by asdf and mise. It reads the file once under the 1 MiB cap, uses the first declared request for each supported runtime, and reports source lines. Aliases and selectors remain informational. Local typecheck, Python-enabled regression suite, all nine CI jobs, the public 0.5.0 release checksum, clean installation, demo scan, and Pages deployment passed.
 
+## Next product milestone
+
+- [Issue #31](https://github.com/chandrakantdubey/repoready/issues/31) adds safe comparison between root-level project runtime declarations and `actions/setup-node`/`actions/setup-python` workflow inputs. The implementation supports Node semver requests, Python numeric/x/comparator requests, simple matrix axes, shared pin files, metadata limits, and line-aware mismatch findings. Moving aliases and dynamic expressions remain informational. Local checks pass; public release and cross-platform CI verification are pending.
+- [Issue #32](https://github.com/chandrakantdubey/repoready/issues/32) tracks independent parity accuracy and developer diagnosis-time validation. Targets and a privacy-preserving protocol are recorded in the [validation plan](VALIDATION_PLAN.md); no participant results are claimed yet.
+
 ## 1. Product decision
 
 RepoReady is a cross-platform developer setup checker. It helps answer: “Why does this repository fail to run on this machine, and what is the safest next step?”
 
 It reads a repository’s declared runtimes and project configuration, checks the local machine, and returns findings with evidence and repair guidance. Developers can run it locally, add it to GitHub Actions, or let Codex call its read-only tools through MCP.
 
-The user identified the motivating frustration as local Node.js/Python versions differing from CI. RepoReady checks the existing runtime declarations on the developer’s machine and reports the mismatch with a source location and a next step. It complements environment managers and hosted environments rather than requiring a migration. Validate broader frequency and effectiveness with more developers before claiming the problem is widely solved.
+The user identified the motivating frustration as local Node.js/Python versions differing from CI. RepoReady checks the active runtimes against project declarations and compares those declarations with supported GitHub Actions setup inputs, reporting mismatches with source locations and next steps. It complements environment managers and hosted environments rather than requiring a migration. Validate broader frequency and effectiveness with more developers before claiming the problem is widely solved.
 
 ### Early configuration compatibility review
 

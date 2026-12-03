@@ -9,6 +9,7 @@ export async function readRegularTextFile(
   relativePath: string,
   onTooLarge?: () => void,
 ): Promise<string | undefined> {
+  if (await inspectWorkspacePath(root, relativePath, "file") !== "file") return undefined;
   const absolutePath = path.resolve(root, relativePath);
   const rootPrefix = `${path.resolve(root)}${path.sep}`;
   if (absolutePath !== path.resolve(root) && !absolutePath.startsWith(rootPrefix)) return undefined;

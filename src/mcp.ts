@@ -87,7 +87,7 @@ async function resolveWorkspaceScan(workspaceRoot: string, relativeRoot: string)
 }
 
 export function createRepoReadyMcpServer(workspaceRoot: string): McpServer {
-  const server = new McpServer({ name: "repoready", version: "0.5.0" });
+  const server = new McpServer({ name: "repoready", version: "0.6.0" });
 
   server.registerTool(
     "scan_workspace",

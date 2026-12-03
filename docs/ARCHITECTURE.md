@@ -9,9 +9,10 @@ CLI command or MCP tool
      │
      ▼
 scanWorkspace(root)
-     ├── known-file readers (root-bounded, regular files only; `.tool-versions` is read once)
+     ├── known-file readers (root-bounded; `.tool-versions` is read once)
      ├── Node.js checks
      ├── Python checks
+     ├── GitHub Actions runtime parity (`.github/workflows` direct children only)
      ├── versioned RepoReady configuration (.repoready.toml)
      ├── environment-name policy check (.env.example and configured names)
      └── Docker Compose YAML structure and safe relative-reference checks (metadata only)
@@ -28,7 +29,8 @@ scanWorkspace(root)
 
 - Checks return findings; they do not print output or mutate the repository.
 - Reporters consume the same findings so terminal, JSON, and CI cannot disagree about the underlying result.
-- File access is explicit. The scanner does not recurse through the repository.
+- File access is explicit. The scanner does not recurse through the repository; the only nested allowlist is the direct contents of `.github/workflows`.
+- Workflow runtime checks parse `actions/setup-node` and `actions/setup-python` YAML inputs as data. Supported numeric versions, static ranges, and simple matrix axes are compared with project pins/ranges; moving aliases and dynamic expressions are never evaluated.
 - External probes are fixed commands with a timeout and a reduced environment.
 - Python version evidence names the command that produced it; the scanner does not infer which interpreter the project will invoke.
 - `.tool-versions` is parsed as data only; RepoReady never starts asdf, mise, or another tool manager.

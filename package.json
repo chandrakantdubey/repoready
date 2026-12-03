@@ -1,6 +1,6 @@
 {
   "name": "repoready-env-check",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Evidence-first checks for local development environment mismatches",
   "license": "MIT",
   "type": "module",
@@ -39,6 +39,7 @@
     "docs/MCP.md",
     "docs/SCAN_RESULT_V1.md",
     "docs/SUPPORTED_CONFIGS.md",
+    "docs/VALIDATION_PLAN.md",
     "docs/THREAT_MODEL.md",
     "docs/TROUBLESHOOTING.md",
     "schemas",

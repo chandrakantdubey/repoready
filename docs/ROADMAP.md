@@ -28,6 +28,8 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Publish 0.2.0 with a checksummed GitHub tarball and verify the public CLI and MCP install
 - [x] Version 2 exact finding suppressions, v1 migration path, and packaged v2 example
 - [ ] Extend file-format support beyond the explicit subset documented for the current submission release (future product work)
+- [ ] Compare local runtime declarations with GitHub Actions setup-node/setup-python versions, including static matrices; [issue #31](https://github.com/chandrakantdubey/repoready/issues/31)
+- [ ] Measure runtime parity precision/recall and developer diagnosis time against explicit targets; [issue #32](https://github.com/chandrakantdubey/repoready/issues/32)
 - [x] Add numeric Node.js and Python pin support for the shared `.tool-versions` format used by asdf and mise; all nine cross-platform CI jobs passed
 - [x] Narrowly scoped finding suppressions
 - [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix

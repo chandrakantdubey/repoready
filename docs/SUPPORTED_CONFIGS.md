@@ -1,6 +1,6 @@
 # Supported project configuration
 
-RepoReady reads a short allowlist of files from the selected project root. It does not recurse through subdirectories. A known configuration file that is itself a symlink is ignored. Unsupported files are left untouched and are not treated as errors.
+RepoReady reads a short allowlist of files from the selected project root and, for CI parity, regular workflow files directly inside `.github/workflows`. It does not recurse elsewhere. Known configuration files or path components that are symlinks are ignored. Unsupported files are left untouched and are not treated as errors.
 
 Every supported metadata file whose contents RepoReady reads is capped at 1,048,576 bytes. A larger file is skipped and produces `SCAN_METADATA_TOO_LARGE`; the scanner reads at most one byte beyond the cap to detect a file that grows after its initial size check. Files checked only for presence are inspected with filesystem metadata and are not read.
 
@@ -30,6 +30,14 @@ The runtime being checked is the Node.js process running RepoReady.
 | `requirements.txt` | Presence only, to recognize a Python project | Dependency contents and Python version requirements are not parsed. |
 
 RepoReady runs fixed `--version` probes with a two-second timeout and a reduced environment. It checks each successful command independently: Windows tries `py -3`, `python`, and `python3`; macOS/Linux try `python3` and `python`. It does not infer which interpreter a project will invoke.
+
+## GitHub Actions runtime parity
+
+RepoReady inspects at most 25 regular `.yml`/`.yaml` files directly under `.github/workflows`. Each workflow uses the shared 1 MiB metadata limit. The scanner parses YAML as data and never executes a workflow, contacts GitHub, evaluates expressions, or reads secrets.
+
+For `actions/setup-node` and `actions/setup-python`, RepoReady parses YAML inputs as data and compares supported version requests with root-level project declarations. It resolves a simple `${{ matrix.axis }}` reference only when that axis is a scalar list in the same job's `strategy.matrix`. Node numeric/partial versions and semver ranges are supported; Python numeric versions, `x` ranges, and simple comparator ranges are supported. Common Python comparator ranges are checked against exact pins, while unsupported or imprecise comparisons are reported for manual review. Direct numeric Python requests are compared with `project.requires-python` when the requested precision is sufficient. The Node `engines.node` semver range is evaluated against numeric and semver CI requests.
+
+`node-version-file` is shared when it references `.nvmrc`, `.node-version`, `.tool-versions`, or a `package.json` with a supported `engines.node` range. `python-version-file` is shared when it references `.python-version`, `.tool-versions`, or `pyproject.toml` with a supported `project.requires-python` range. Moving aliases such as `lts/*`, `latest`, `current`, and `*`, other files, expressions, include/exclude matrix transforms, and unsupported version syntax are reported as not evaluated rather than guessed. Workflows without a supported project pin are reported as missing a local comparison point. See the upstream [`setup-node` version syntax](https://github.com/actions/setup-node#supported-version-syntax) and [`setup-python` version syntax](https://github.com/actions/setup-python/blob/main/docs/advanced-usage.md#using-the-python-version-input) for inputs that can change over time.
 
 ## Environment template
 

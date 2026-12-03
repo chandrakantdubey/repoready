@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import {
   satisfies as pythonVersionSatisfies,
@@ -8,12 +9,15 @@ import {
 import semver from "semver";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
+import { parseWorkflowRuntimeDeclarations } from "./github-actions.js";
+import type { RuntimeName, WorkflowRuntimeDeclaration } from "./github-actions.js";
 import { environmentNameKey, readRepoReadyConfig } from "./config.js";
 import type { EnvironmentPolicy, FindingSuppression } from "./config.js";
 import { inspectWorkspacePath, MAX_METADATA_FILE_BYTES, readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
 const supportedPackageManagers = new Set(["npm", "pnpm", "yarn", "bun"]);
+const MAX_GITHUB_WORKFLOW_FILES = 25;
 
 interface VersionParts {
   major: number;
@@ -43,13 +47,19 @@ function parseToolVersionPins(text: string, supportedTools: ReadonlySet<string>)
 }
 
 function versionParts(value: string): VersionParts | undefined {
-  const match = value.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+  const normalized = value.trim();
+  if (normalized.length === 0 || normalized.length > 64) return undefined;
+  const match = normalized.match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
   if (!match) return undefined;
+  const major = Number(match[1]);
+  const minor = match[2] === undefined ? undefined : Number(match[2]);
+  const patch = match[3] === undefined ? undefined : Number(match[3]);
+  if ([major, minor, patch].some((part) => part !== undefined && (!Number.isSafeInteger(part) || part === Number.MAX_SAFE_INTEGER))) return undefined;
   return {
-    major: Number(match[1]),
-    ...(match[2] === undefined ? {} : { minor: Number(match[2]) }),
-    ...(match[3] === undefined ? {} : { patch: Number(match[3]) }),
-    raw: value.trim(),
+    major,
+    ...(minor === undefined ? {} : { minor }),
+    ...(patch === undefined ? {} : { patch }),
+    raw: normalized,
   };
 }
 
@@ -116,6 +126,408 @@ function summarize(findings: Finding[]): Record<Severity, number> {
     },
     { error: 0, warning: 0, info: 0 },
   );
+}
+
+interface RuntimePolicyPin {
+  file: string;
+  version: VersionParts;
+}
+
+interface RuntimePolicy {
+  declared: boolean;
+  unsupported: boolean;
+  pins: RuntimePolicyPin[];
+  range?: string;
+  rangeFile?: string;
+}
+
+type RuntimePolicies = Record<RuntimeName, RuntimePolicy>;
+
+function newRuntimePolicy(): RuntimePolicy {
+  return { declared: false, unsupported: false, pins: [] };
+}
+
+async function loadRuntimePolicies(
+  root: string,
+  nodeToolPins: ToolVersionPin[],
+  pythonToolPins: ToolVersionPin[],
+  oversizedFiles: Set<string>,
+): Promise<RuntimePolicies> {
+  const node = newRuntimePolicy();
+  const python = newRuntimePolicy();
+
+  for (const [runtime, files, policy] of [
+    ["node", [".nvmrc", ".node-version"], node],
+    ["python", [".python-version"], python],
+  ] as const) {
+    for (const file of files) {
+      const text = await readRegularTextFile(root, file, () => oversizedFiles.add(file));
+      if (text === undefined) continue;
+      policy.declared = true;
+      const version = versionParts(text.split(/\r?\n/, 1)[0]?.trim() ?? "");
+      if (version) policy.pins.push({ file, version });
+      else policy.unsupported = true;
+    }
+    if (runtime === "node" && [".nvmrc", ".node-version"].some((file) => oversizedFiles.has(file))) {
+      policy.declared = true;
+      policy.unsupported = true;
+    }
+    if (runtime === "python" && oversizedFiles.has(".python-version")) {
+      policy.declared = true;
+      policy.unsupported = true;
+    }
+  }
+
+  for (const [pins, policy] of [[nodeToolPins, node], [pythonToolPins, python]] as const) {
+    for (const pin of pins) {
+      policy.declared = true;
+      const version = pin.version === undefined ? undefined : versionParts(pin.version);
+      if (version) policy.pins.push({ file: ".tool-versions", version });
+      else policy.unsupported = true;
+    }
+  }
+  if (oversizedFiles.has(".tool-versions")) {
+    node.declared = true;
+    node.unsupported = true;
+    python.declared = true;
+    python.unsupported = true;
+  }
+
+  const packageText = await readRegularTextFile(root, "package.json", () => oversizedFiles.add("package.json"));
+  if (packageText !== undefined) {
+    try {
+      const packageData: unknown = JSON.parse(packageText);
+      if (isComposeRecord(packageData) && isComposeRecord(packageData.engines) && typeof packageData.engines.node === "string") {
+        node.declared = true;
+        const range = semver.validRange(packageData.engines.node);
+        if (range) {
+          node.range = range;
+          node.rangeFile = "package.json";
+        } else node.unsupported = true;
+      }
+    } catch {
+      node.unsupported = true;
+    }
+  }
+  if (oversizedFiles.has("package.json")) {
+    node.declared = true;
+    node.unsupported = true;
+  }
+
+  const pyprojectText = await readRegularTextFile(root, "pyproject.toml", () => oversizedFiles.add("pyproject.toml"));
+  if (pyprojectText !== undefined) {
+    try {
+      const pyproject = parseToml(pyprojectText) as { project?: { "requires-python"?: unknown } };
+      const requirement = pyproject.project?.["requires-python"];
+      if (typeof requirement === "string") {
+        python.declared = true;
+        if (validPythonRange(requirement)) {
+          python.range = requirement;
+          python.rangeFile = "pyproject.toml";
+        } else python.unsupported = true;
+      }
+    } catch {
+      python.unsupported = true;
+    }
+  }
+  if (oversizedFiles.has("pyproject.toml")) {
+    python.declared = true;
+    python.unsupported = true;
+  }
+
+  return { node, python };
+}
+
+async function readGitHubWorkflowDeclarations(
+  root: string,
+  findings: Finding[],
+  projects: Set<string>,
+  oversizedFiles: Set<string>,
+): Promise<WorkflowRuntimeDeclaration[]> {
+  const workflowDirectory = ".github/workflows";
+  if (await inspectWorkspacePath(root, workflowDirectory, "file-or-directory") !== "directory") return [];
+
+  let entries;
+  try {
+    entries = await readdir(path.join(root, workflowDirectory), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  if (await inspectWorkspacePath(root, workflowDirectory, "file-or-directory") !== "directory") return [];
+
+  const files = entries
+    .filter((entry) => entry.isFile() && /\.(?:yml|yaml)$/i.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  if (files.length > 0) projects.add("GitHub Actions");
+  if (files.length > MAX_GITHUB_WORKFLOW_FILES) {
+    pushFinding(findings, {
+      code: "CI_WORKFLOW_COUNT_LIMIT",
+      severity: "warning",
+      title: "Too many GitHub workflow files to inspect",
+      detail: `RepoReady inspects at most ${MAX_GITHUB_WORKFLOW_FILES} workflow files in one scan; runtime parity was skipped for this directory.`,
+      evidence: `${workflowDirectory}: file-count limit exceeded`,
+      recommendation: "Reduce or organize the workflow files, then rerun RepoReady. No workflow was executed.",
+      file: workflowDirectory,
+    });
+    return [];
+  }
+
+  const declarations: WorkflowRuntimeDeclaration[] = [];
+  for (const name of files) {
+    const file = `${workflowDirectory}/${name}`;
+    if (await inspectWorkspacePath(root, file, "file") !== "file") continue;
+    const text = await readRegularTextFile(root, file, () => oversizedFiles.add(file));
+    if (text === undefined) continue;
+    const parsed = parseWorkflowRuntimeDeclarations(text, file);
+    if (parsed.invalid) {
+      pushFinding(findings, {
+        code: "CI_WORKFLOW_INVALID",
+        severity: "warning",
+        title: "GitHub Actions workflow could not be inspected",
+        detail: "RepoReady could not safely parse this workflow, so it did not infer CI runtime versions from it.",
+        evidence: `${file}: workflow YAML is invalid or has an unsupported document shape`,
+        recommendation: "Correct the workflow YAML and rerun RepoReady. The workflow was not executed.",
+        file,
+      });
+      continue;
+    }
+    declarations.push(...parsed.declarations);
+  }
+  return declarations;
+}
+
+function nodeRequestRange(version: string): string | undefined {
+  const normalized = version.trim();
+  const parts = versionParts(normalized);
+  if (parts) {
+    if (parts.patch !== undefined) return `${parts.major}.${parts.minor ?? 0}.${parts.patch}`;
+    if (parts.minor !== undefined) return `>=${parts.major}.${parts.minor}.0 <${parts.major}.${parts.minor + 1}.0`;
+    return `>=${parts.major}.0.0 <${parts.major + 1}.0.0`;
+  }
+  if (normalized === "*") return undefined;
+  return semver.validRange(normalized) ?? undefined;
+}
+
+function nodeRangeCompatibility(version: string, requirement: string): boolean | undefined {
+  const request = nodeRequestRange(version);
+  const supported = semver.validRange(requirement);
+  if (!request || !supported) return undefined;
+  try {
+    if (!semver.intersects(request, supported)) return false;
+    return semver.subset(request, supported);
+  } catch {
+    return undefined;
+  }
+}
+
+function pythonRangeCompatibility(version: string, requirement: string): boolean | undefined {
+  const requestPrecision = version.split(".").length;
+  const requirementPrecision = Math.max(
+    1,
+    ...[...requirement.matchAll(/\d+(?:\.\d+)*/g)].map((match) => match[0].split(".").length),
+  );
+  if (requestPrecision < requirementPrecision) return undefined;
+  return evaluatePythonRequirement(version, requirement);
+}
+
+function pythonWorkflowRange(version: string): string | undefined {
+  const normalized = version.trim();
+  const parts = versionParts(normalized);
+  if (parts) {
+    if (parts.patch !== undefined) return `==${parts.major}.${parts.minor ?? 0}.${parts.patch}`;
+    if (parts.minor !== undefined) return `==${parts.major}.${parts.minor}.*`;
+    return `==${parts.major}.*`;
+  }
+
+  const wildcard = normalized.match(/^(\d+)(?:\.(\d+))?\.x$/i);
+  if (wildcard) return wildcard[2] === undefined ? `==${wildcard[1]}.*` : `==${wildcard[1]}.${wildcard[2]}.*`;
+
+  const operators = "(?:>=|<=|==|!=|~=|>|<)";
+  const versionToken = "\\d+(?:\\.\\d+){0,2}";
+  const specifier = new RegExp(`^${operators}\\s*${versionToken}(?:\\s*,?\\s*${operators}\\s*${versionToken})*$`);
+  if (!specifier.test(normalized)) return undefined;
+  const pep440Range = normalized
+    .replace(/(>=|<=|==|!=|~=|>|<)\s+(?=\d)/g, "$1")
+    .replace(/\s*,\s*/g, ",")
+    .replace(/\s+(?=(?:>=|<=|==|!=|~=|>|<))/g, ",");
+  return validPythonRange(pep440Range) ? pep440Range : undefined;
+}
+
+function pythonPinMatchesWorkflowRange(pin: VersionParts, request: string): boolean | undefined {
+  const range = pythonWorkflowRange(request);
+  if (pin.patch === undefined) {
+    const wildcard = request.trim().match(/^(\d+(?:\.\d+)?)\.x$/i);
+    const requestedPrefix = wildcard?.[1] === undefined ? undefined : versionParts(wildcard[1]);
+    return requestedPrefix === undefined ? undefined : !versionPinsConflict(pin, requestedPrefix);
+  }
+  return range === undefined ? undefined : evaluatePythonRequirement(pin.raw, range);
+}
+
+function sharedVersionFile(runtime: RuntimeName, file: string): string | undefined {
+  const normalized = file.startsWith("./") ? file.slice(2) : file;
+  if (runtime === "node" && [".nvmrc", ".node-version", ".tool-versions", "package.json"].includes(normalized)) return normalized;
+  if (runtime === "python" && [".python-version", ".tool-versions", "pyproject.toml"].includes(normalized)) return normalized;
+  return undefined;
+}
+
+function addCiUnevaluatedFinding(findings: Finding[], declaration: WorkflowRuntimeDeclaration, reason: string): void {
+  pushFinding(findings, {
+    code: "CI_RUNTIME_VERSION_NOT_EVALUATED",
+    severity: "info",
+    title: `Cannot fully compare the CI ${declaration.runtime === "node" ? "Node.js" : "Python"} version`,
+    detail: `RepoReady found a CI runtime declaration, but ${reason}. It did not evaluate expressions or workflow code.`,
+    evidence: `${declaration.file} line ${declaration.line}: CI runtime declaration needs manual review`,
+    recommendation: "Use a numeric version or a simple matrix axis, or make CI and the project reference the same supported version file.",
+    file: declaration.file,
+    line: declaration.line,
+  });
+}
+
+async function detectGitHubActionsRuntimeParity(
+  root: string,
+  findings: Finding[],
+  projects: Set<string>,
+  oversizedFiles: Set<string>,
+  nodeToolPins: ToolVersionPin[],
+  pythonToolPins: ToolVersionPin[],
+): Promise<void> {
+  const declarations = await readGitHubWorkflowDeclarations(root, findings, projects, oversizedFiles);
+  if (declarations.length === 0) return;
+
+  const policies = await loadRuntimePolicies(root, nodeToolPins, pythonToolPins, oversizedFiles);
+  const groups = new Map<string, WorkflowRuntimeDeclaration[]>();
+  for (const declaration of declarations) {
+    const key = `${declaration.file}\0${declaration.runtime}`;
+    const group = groups.get(key) ?? [];
+    group.push(declaration);
+    groups.set(key, group);
+  }
+
+  for (const group of groups.values()) {
+    const first = group[0];
+    if (!first) continue;
+    const policy = policies[first.runtime];
+    const versions: Array<{ value: string; declaration: WorkflowRuntimeDeclaration }> = [];
+    let unresolved = false;
+    let sharedRange = false;
+
+    for (const declaration of group) {
+      if (declaration.unresolved) {
+        unresolved = true;
+        addCiUnevaluatedFinding(findings, declaration, "its version is dynamic, missing, or uses unsupported syntax");
+      }
+      for (const value of declaration.versions) {
+        const requestRange = first.runtime === "node" ? nodeRequestRange(value) : pythonWorkflowRange(value);
+        if (requestRange !== undefined) versions.push({ value, declaration });
+        else {
+          unresolved = true;
+          addCiUnevaluatedFinding(findings, declaration, "its version is an alias, expression, or version range RepoReady cannot compare safely");
+        }
+      }
+
+      if (declaration.versionFile !== undefined) {
+        const localFile = sharedVersionFile(declaration.runtime, declaration.versionFile);
+        const localPins = localFile ? policy.pins.filter((pin) => pin.file === localFile) : [];
+        if (localPins.length > 0) {
+          for (const pin of localPins) versions.push({ value: pin.version.raw, declaration });
+        } else if (localFile !== undefined && policy.rangeFile === localFile && policy.range !== undefined) {
+          sharedRange = true;
+        } else {
+          unresolved = true;
+          addCiUnevaluatedFinding(findings, declaration, "its version file is outside the supported project pin files");
+        }
+      }
+    }
+
+    if (!policy.declared) {
+      const source = group.find((declaration) => versions.some((version) => version.declaration === declaration)) ?? first;
+      pushFinding(findings, {
+        code: "CI_RUNTIME_PROJECT_PIN_MISSING",
+        severity: "info",
+        title: `CI selects ${source.runtime === "node" ? "Node.js" : "Python"} without a project version pin`,
+        detail: `GitHub Actions configures ${source.runtime === "node" ? "Node.js" : "Python"}, but the project has no supported root-level pin or version range to compare with local development.`,
+        evidence: `${source.file} line ${source.line}: CI runtime is configured`,
+        recommendation: source.runtime === "node"
+          ? "Add a supported Node.js pin such as .nvmrc or .node-version, or declare engines.node in package.json."
+          : "Add .python-version, a Python entry in .tool-versions, or project.requires-python in pyproject.toml.",
+        file: source.file,
+        line: source.line,
+      });
+      continue;
+    }
+
+    if (policy.pins.length === 0 && policy.range === undefined) {
+      if (!unresolved && versions.length > 0) {
+        for (const declaration of group) addCiUnevaluatedFinding(findings, declaration, "the project version declaration is not supported as a numeric pin or range");
+      }
+      continue;
+    }
+
+    const firstPin = policy.pins[0];
+    const localPinsConflict = firstPin !== undefined && policy.pins.some((pin) => versionPinsConflict(firstPin.version, pin.version));
+    let mismatchDeclaration: WorkflowRuntimeDeclaration | undefined;
+
+    if (!localPinsConflict && policy.pins.length > 0 && versions.length > 0) {
+      let pinMatches = false;
+      let pinComparisonUnevaluated = false;
+      for (const { value, declaration } of versions) {
+        const ciVersion = versionParts(value);
+        const comparisons = policy.pins.map((pin) => {
+          if (first.runtime === "node") {
+            const ciRange = nodeRequestRange(value);
+            const pinRange = nodeRequestRange(pin.version.raw);
+            if (!ciRange || !pinRange) return undefined;
+            try {
+              return semver.intersects(ciRange, pinRange);
+            } catch {
+              return undefined;
+            }
+          }
+          if (ciVersion !== undefined) return !versionPinsConflict(ciVersion, pin.version);
+          return pythonPinMatchesWorkflowRange(pin.version, value);
+        });
+        if (comparisons.every((comparison) => comparison === true)) pinMatches = true;
+        else if (comparisons.some((comparison) => comparison === undefined)) {
+          pinComparisonUnevaluated = true;
+          addCiUnevaluatedFinding(findings, declaration, "the workflow version range cannot be compared safely with a partial project pin");
+        }
+      }
+      if (!pinMatches && !pinComparisonUnevaluated) mismatchDeclaration = versions[0]?.declaration;
+    }
+
+    if (policy.range !== undefined && versions.length > 0) {
+      for (const { value, declaration } of versions) {
+        const result = first.runtime === "node"
+          ? nodeRangeCompatibility(value, policy.range)
+          : versionParts(value) === undefined ? undefined : pythonRangeCompatibility(value, policy.range);
+        if (result === false) mismatchDeclaration = declaration;
+        else if (result === undefined) {
+          unresolved = true;
+          addCiUnevaluatedFinding(findings, declaration, "the requested version is less specific than the project range");
+        }
+      }
+    }
+
+    if (mismatchDeclaration) {
+      const localEvidence = policy.pins.length > 0
+        ? policy.pins.map((pin) => `${pin.file}: ${pin.version.raw}`).join(", ")
+        : `${policy.rangeFile ?? "project metadata"}: supported version range`;
+      const ciEvidence = versions.map(({ value }) => value).join(", ");
+      pushFinding(findings, {
+        code: "CI_RUNTIME_VERSION_MISMATCH",
+        severity: "warning",
+        title: `GitHub Actions ${first.runtime === "node" ? "Node.js" : "Python"} version does not match project requirements`,
+        detail: `The CI runtime declaration in ${mismatchDeclaration.file} conflicts with a supported project pin or range.`,
+        evidence: `CI versions: ${ciEvidence}; project: ${localEvidence}`,
+        recommendation: "Align the CI version input with the project pin/range, or deliberately widen the project requirement if the CI matrix is intentional.",
+        file: mismatchDeclaration.file,
+        line: mismatchDeclaration.line,
+      });
+    } else if (versions.length === 0 && !sharedRange && !unresolved && policy.unsupported) {
+      addCiUnevaluatedFinding(findings, first, "the project version declaration is unsupported");
+    }
+  }
 }
 
 async function detectNodeProject(
@@ -780,6 +1192,7 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
 
   await detectNodeProject(root, findings, projects, oversizedFiles, nodeToolPins);
   await detectPythonProject(root, findings, projects, oversizedFiles, pythonToolPins);
+  await detectGitHubActionsRuntimeParity(root, findings, projects, oversizedFiles, nodeToolPins, pythonToolPins);
   await detectEnvironmentExample(root, findings, environmentNames, projects, config.policy, oversizedFiles);
   await detectCompose(root, findings, projects, oversizedFiles);
 

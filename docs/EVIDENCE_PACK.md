@@ -89,6 +89,10 @@ For future sessions, record the model and effort label shown by the Codex UI. If
 | Working result and engineering craft | 15% | Tests, CI, release artifact, setup instructions, safety behavior, and docs |
 | Problem worth solving and originality | 10% | Validated user pain and evidence that the focused workflow improves existing setup/debug tools |
 
+## Product validation targets
+
+Regression tests establish behavior for their cases; they do not establish broad accuracy or user impact. The [validation plan](VALIDATION_PLAN.md) sets targets of at least 90% precision and recall across 40 labeled supported cases, correct outcomes for at least 4 of 5 developers, and at least 50% median diagnosis-time improvement. No independent benchmark or participant results have been collected yet, so none are presented as achieved.
+
 ## Submission links
 
 - Public repository: https://github.com/chandrakantdubey/repoready

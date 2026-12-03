@@ -136,7 +136,7 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
 
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.5.0");
+  assert.equal(result.stdout.trim(), "0.6.0");
 });
 
 test("scan results validate against the published JSON schema v1", async () => {
@@ -198,6 +198,209 @@ test("supported configuration guide lists every root-level file the scanner read
   ];
 
   for (const file of supportedFiles) assert.ok(documentation.includes(`\`${file}\``), `missing documentation for ${file}`);
+  assert.ok(documentation.includes("`.github/workflows`"), "missing documentation for the GitHub workflow directory");
+});
+
+test("compares GitHub Actions runtime matrix versions with project pins and ranges", async () => {
+  const workflow = [
+    "jobs:",
+    "  test:",
+    "    strategy:",
+    "      matrix:",
+    "        node: [24.0.0]",
+    "        python: ['3.14.0']",
+    "    steps:",
+    "      - uses: actions/setup-node@v4",
+    "        with:",
+    '          node-version: "${{ matrix.node }}"',
+    "      - uses: actions/setup-python@v5",
+    "        with:",
+    '          python-version: "${{ matrix.python }}"',
+  ].join("\n");
+  const root = await makeWorkspace({
+    ".nvmrc": "22.14.0\n",
+    "package.json": JSON.stringify({ engines: { node: ">=22.14.0 <24.0.0" } }),
+    ".python-version": "3.12.2\n",
+    "pyproject.toml": "[project]\nrequires-python = '>=3.11,<3.13'\n",
+    ".github/workflows/ci.yml": workflow,
+  });
+
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const mismatches = result.findings.filter((finding) => finding.code === "CI_RUNTIME_VERSION_MISMATCH");
+  assert.equal(mismatches.length, 2);
+  assert.ok(mismatches.every((finding) => finding.file === ".github/workflows/ci.yml" && finding.line !== undefined));
+  assert.ok(mismatches.some((finding) => finding.evidence.includes(".nvmrc: 22.14.0")));
+  assert.ok(mismatches.some((finding) => finding.evidence.includes(".python-version: 3.12.2")));
+  for (const finding of mismatches) {
+    const line = workflow.split("\n")[finding.line - 1] ?? "";
+    assert.match(line, /(?:node|python)-version:/);
+  }
+});
+
+test("accepts matching CI matrices and workflows that reuse project version files", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24.12.0\n",
+    ".python-version": "3.12.4\n",
+    ".github/workflows/ci.yaml": [
+      "jobs:", "  test:", "    strategy:", "      matrix:", "        node: [22, 24, 26]", "        python: ['3.11', '3.12']",
+      "    steps:", "      - uses: actions/setup-node@v4", "        with:", '          node-version: "${{ matrix.node }}"',
+      "      - uses: actions/setup-python@v5", "        with:", '          python-version: "${{ matrix.python }}"',
+    ].join("\n"),
+    ".github/workflows/pages.yml": [
+      "jobs:", "  build:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version-file: .nvmrc",
+      "      - uses: actions/setup-python@v5", "        with:", "          python-version-file: .python-version",
+    ].join("\n"),
+  });
+
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(result.findings.some((finding) => finding.code === "CI_RUNTIME_VERSION_MISMATCH"), false);
+  assert.equal(result.findings.some((finding) => finding.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"), false);
+});
+
+test("reports dynamic CI runtime expressions without echoing the expression", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:",
+      '          node-version: "${{ secrets.PRIVATE_RUNTIME_VERSION }}"',
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const finding = result.findings.find((item) => item.code === "CI_RUNTIME_VERSION_NOT_EVALUATED");
+  assert.equal(finding?.file, ".github/workflows/ci.yml");
+  assert.equal(finding?.line, 6);
+  assert.equal(JSON.stringify(result).includes("PRIVATE_RUNTIME_VERSION"), false);
+});
+
+test("keeps a known CI mismatch visible alongside a dynamic runtime declaration", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: 22",
+      "      - uses: actions/setup-node@v4", "        with:", '          node-version: "${{ secrets.PRIVATE_RUNTIME_VERSION }}"',
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.ok(result.findings.some((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH"));
+  assert.ok(result.findings.some((item) => item.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"));
+  assert.equal(JSON.stringify(result).includes("PRIVATE_RUNTIME_VERSION"), false);
+});
+
+test("compares common GitHub Actions semver ranges with exact project runtime pins", async () => {
+  const aligned = await makeWorkspace({
+    ".nvmrc": "24.14.0\n",
+    ".python-version": "3.12.5\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: '>=24 <25'",
+      "      - uses: actions/setup-python@v5", "        with:", "          python-version: '>=3.11 <3.15'",
+    ].join("\n"),
+  });
+  const alignedResult = await scanWorkspace({ root: aligned, environmentNames: [] });
+  assert.equal(alignedResult.findings.some((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH"), false);
+  assert.equal(alignedResult.findings.some((item) => item.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"), false);
+
+  const mismatched = await makeWorkspace({
+    ".nvmrc": "24.14.0\n",
+    ".python-version": "3.12.5\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: '22.x'",
+      "      - uses: actions/setup-python@v5", "        with:", "          python-version: '3.11.x'",
+    ].join("\n"),
+  });
+  const mismatchedResult = await scanWorkspace({ root: mismatched, environmentNames: [] });
+  assert.equal(mismatchedResult.findings.filter((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH").length, 2);
+});
+
+test("leaves moving GitHub Actions aliases unevaluated", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: 'lts/*'",
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.ok(result.findings.some((item) => item.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"));
+  assert.equal(result.findings.some((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH"), false);
+});
+
+test("preserves decimal precision in unquoted YAML runtime versions", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24.10.3\n",
+    ".python-version": "3.10.8\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: 24.10",
+      "      - uses: actions/setup-python@v5", "        with:", "          python-version: 3.10",
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(result.findings.some((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH"), false);
+});
+
+test("reports a missing local pin and understands setup-python's shared default file", async () => {
+  const root = await makeWorkspace({
+    ".python-version": "3.12.2\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    steps:", "      - uses: actions/setup-node@v4", "        with:", "          node-version: 24",
+      "      - uses: actions/setup-python@v5",
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const missing = result.findings.find((finding) => finding.code === "CI_RUNTIME_PROJECT_PIN_MISSING");
+  assert.equal(missing?.file, ".github/workflows/ci.yml");
+  assert.ok(missing?.detail.includes("Node.js"));
+  assert.equal(result.findings.some((finding) => finding.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"), false);
+});
+
+test("does not guess matrix results when include or exclude transforms are present", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24\n",
+    ".github/workflows/ci.yml": [
+      "jobs:", "  test:", "    strategy:", "      matrix:", "        node: [22]", "        include:", "          - node: 24",
+      "    steps:", "      - uses: actions/setup-node@v4", "        with:", '          node-version: "${{ matrix.node }}"',
+    ].join("\n"),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(result.findings.some((finding) => finding.code === "CI_RUNTIME_VERSION_MISMATCH"), false);
+  assert.ok(result.findings.some((finding) => finding.code === "CI_RUNTIME_VERSION_NOT_EVALUATED"));
+});
+
+test("reports malformed workflow YAML without copying its contents", async () => {
+  const root = await makeWorkspace({
+    ".github/workflows/broken.yml": "jobs: [\n  CREDENTIAL_VALUE_DO_NOT_REPORT\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.ok(result.findings.some((finding) => finding.code === "CI_WORKFLOW_INVALID"));
+  assert.equal(JSON.stringify(result).includes("CREDENTIAL_VALUE_DO_NOT_REPORT"), false);
+});
+
+test("does not follow a symlinked GitHub workflows directory", async () => {
+  const root = await makeWorkspace({ ".nvmrc": "24\n" });
+  const outside = await mkdtemp(path.join(os.tmpdir(), "repoready-workflow-outside-"));
+  temporaryRoots.add(outside);
+  await mkdir(path.join(outside, "workflows"), { recursive: true });
+  await writeFile(path.join(outside, "workflows", "ci.yml"), "PRIVATE_WORKFLOW_MARKER\n", "utf8");
+  await mkdir(path.join(root, ".github"), { recursive: true });
+  await symlink(path.join(outside, "workflows"), path.join(root, ".github", "workflows"), "dir");
+
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(JSON.stringify(result).includes("PRIVATE_WORKFLOW_MARKER"), false);
+  assert.equal(result.findings.some((finding) => finding.code.startsWith("CI_")), false);
+});
+
+test("bounds GitHub workflow count and file reads", async () => {
+  const tooMany = await makeWorkspace({});
+  const workflows = path.join(tooMany, ".github", "workflows");
+  await mkdir(workflows, { recursive: true });
+  for (let index = 0; index < 26; index += 1) await writeFile(path.join(workflows, `workflow-${index}.yml`), "jobs: {}\n", "utf8");
+  const countResult = await scanWorkspace({ root: tooMany, environmentNames: [] });
+  assert.ok(countResult.findings.some((finding) => finding.code === "CI_WORKFLOW_COUNT_LIMIT"));
+
+  const oversized = await makeWorkspace({});
+  const oversizedWorkflows = path.join(oversized, ".github", "workflows");
+  await mkdir(oversizedWorkflows, { recursive: true });
+  await writeFile(path.join(oversizedWorkflows, "large.yml"), "x".repeat(MAX_METADATA_FILE_BYTES + 1), "utf8");
+  const sizeResult = await scanWorkspace({ root: oversized, environmentNames: [] });
+  assert.ok(sizeResult.findings.some((finding) => finding.code === "SCAN_METADATA_TOO_LARGE" && finding.file === ".github/workflows/large.yml"));
 });
 
 test("applies required, optional, conditional, and ignored environment policy without exposing values", async () => {
@@ -849,11 +1052,13 @@ test("demo workspace exercises the documented checks and its public sample stays
     "NODE_MULTIPLE_LOCKFILES",
     "NODE_PACKAGE_MANAGER_MISMATCH",
     "NODE_VERSION_MISMATCH",
+    "CI_RUNTIME_VERSION_MISMATCH",
     "COMPOSE_ENV_FILE_MISSING",
     "COMPOSE_BIND_PATH_MISSING",
     "COMPOSE_CONFIG_PARSED",
   ]) assert.ok(codes.has(code), `demo workspace is missing ${code}`);
   assert.ok(result.findings.some((item) => item.code === "NODE_VERSION_MISMATCH" && item.file === ".tool-versions" && item.line === 1));
+  assert.equal(result.findings.filter((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH").length, 2);
   assert.equal(JSON.stringify(result).includes("demo-only-value-not-a-secret"), false);
 
   const sample = JSON.parse(await readFile(path.join(process.cwd(), "site", "demo-report.json"), "utf8"));
@@ -866,10 +1071,12 @@ test("demo workspace exercises the documented checks and its public sample stays
   assert.equal(JSON.stringify(sample).includes("demo-only-value-not-a-secret"), false);
   assert.equal(Object.values(sample.summary).reduce((total, count) => total + count, 0), sample.findings.length);
   assert.equal(validateSample(sample), true, new Ajv().errorsText(validateSample.errors));
-  assert.ok(landingPage.includes("releases/tag/0.5.0"));
+  assert.ok(landingPage.includes("releases/tag/0.6.0"));
   assert.ok(sample.findings.some((item) => item.code === "NODE_VERSION_MISMATCH" && item.file === ".tool-versions" && item.line === 1));
+  assert.equal(sample.findings.filter((item) => item.code === "CI_RUNTIME_VERSION_MISMATCH").length, 2);
   assert.ok(landingPage.includes("1 MiB metadata-read cap"));
   assert.ok(packageManifest.files.includes("docs/DEMO_WALKTHROUGH.md"));
+  assert.ok(packageManifest.files.includes("docs/VALIDATION_PLAN.md"));
   assert.ok(packageManifest.files.includes("docs/TROUBLESHOOTING.md"));
   assert.ok(packageManifest.files.includes("examples/demo-workspace"));
 });

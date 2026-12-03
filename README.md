@@ -4,7 +4,7 @@
 
 RepoReady is local-first. It does not need an account, send scan data to a server, change files, install packages, run project scripts, or start containers during a normal scan.
 
-> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and a documented subset of Docker Compose structure and local file references. A local read-only MCP server is available for Codex. See the development plan and open issues for remaining work.
+The CLI checks Node.js and Python declarations, compares local project pins with supported GitHub Actions runtime versions, and diagnoses package-manager, environment-name, and selected Docker Compose setup issues. Scans are local and read-only. See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md) for exact coverage and limits.
 
 ## Quick start
 
@@ -16,10 +16,10 @@ npm test
 node dist/cli.js scan --root /path/to/your/project
 ```
 
-Install the RepoReady 0.5.0 GitHub release artifact:
+Install the RepoReady 0.6.0 GitHub release artifact:
 
 ```sh
-npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.5.0/repoready-env-check-0.5.0.tgz
+npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.6.0/repoready-env-check-0.6.0.tgz
 repoready scan --root /path/to/your/project
 ```
 
@@ -38,6 +38,7 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 - Compare the active Node.js runtime with exact `.nvmrc`/`.node-version` pins, numeric requests from `.tool-versions`, and npm semver `engines.node` ranges.
 - Detect multiple Node.js lockfiles and a mismatch between `packageManager` and the lockfile.
 - Compare `.python-version` and `.tool-versions` pins and PEP 440 `project.requires-python` specifiers from `pyproject.toml` with available Python interpreters.
+- Compare root project runtime pins/ranges with `actions/setup-node` semver versions/ranges and `actions/setup-python` numeric versions, x-ranges, and simple comparator ranges in `.github/workflows`; simple matrix axes are supported, while moving aliases and dynamic expressions are called out without evaluation.
 - Probe each available Python command separately: `python3` and `python` on macOS/Linux; `py -3`, `python`, and `python3` on Windows. Reports name the command and version, and do not guess which interpreter the project will invoke.
 - Compare variable **names** from `.env.example` and `.repoready.toml` with the current process environment. Mark names required, optional, conditional, or ignored; values are never included in findings.
 - Check common Docker Compose YAML filenames for service structure, selected field shapes, and missing required relative `env_file` or bind-source paths. Compose commands and file contents are never run or read.
@@ -57,7 +58,7 @@ See [MCP setup and workspace boundaries](docs/MCP.md) for the full Codex configu
 
 ## GitHub Actions
 
-RepoReady can write a job summary and file annotations with `--format github`. See the [copyable workflow and exit behavior](docs/GITHUB_ACTIONS.md); it uses read-only permissions and does not run scripts from the scanned project.
+RepoReady can write a job summary and file annotations with `--format github`. It also reads the target repository's workflow version inputs during a scan to identify local-to-CI runtime drift. See the [copyable RepoReady workflow and exit behavior](docs/GITHUB_ACTIONS.md); the scanner never executes workflows or project scripts.
 
 RepoReady will say when it cannot evaluate a range or configuration. It does not silently treat unsupported syntax as a mismatch.
 
@@ -71,6 +72,8 @@ RepoReady will say when it cannot evaluate a range or configuration. It does not
 - The CLI probes Python using fixed `--version` arguments with a short timeout and a reduced environment. Probe order is `python3`, then `python` on macOS/Linux; `py -3`, then `python`, then `python3` on Windows. Every successful command is evaluated independently.
 
 See [Security](SECURITY.md), [Threat model](docs/THREAT_MODEL.md), and [Development plan](docs/DEVELOPMENT_PLAN.md).
+
+See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md) for exact coverage and limits, and the [validation plan](docs/VALIDATION_PLAN.md) for accuracy and developer-outcome targets. No independent user validation results are claimed yet.
 
 ## Project
 
