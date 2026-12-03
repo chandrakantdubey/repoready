@@ -19,4 +19,4 @@ RepoReady compares the active local Node.js/Python runtime with root-level proje
 
 ## Status
 
-Implementation is complete locally for 0.6.0: typecheck and the 56-case Python-enabled regression suite pass (55 passed, one Windows-only case skipped). The cross-platform CI run and public release are pending. The 0.5.0 release does not scan GitHub workflow runtime declarations.
+Complete and closed with release 0.6.0. Typecheck passed; the 56-case Python-enabled suite passed with 55 tests and one expected Windows-only skip; all nine cross-platform CI jobs passed. The downloaded GitHub release tarball and portable SHA-256 sidecar verified, and a fresh global install reported both demo workflow mismatches with source lines. [CI](https://github.com/chandrakantdubey/repoready/actions/runs/47063825577), [Pages](https://github.com/chandrakantdubey/repoready/actions/runs/47063825573), [release](https://github.com/chandrakantdubey/repoready/releases/tag/0.6.0), [commit](https://github.com/chandrakantdubey/repoready/commit/0af9432).

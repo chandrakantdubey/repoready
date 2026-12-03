@@ -1,9 +1,9 @@
 # RepoReady: Development and Deployment Plan
 
-**Status:** RepoReady 0.5.0 is shipped; evidence is submission-ready and the official form remains unsubmitted.
+**Status:** RepoReady 0.6.0 is shipped and verified; independent developer validation remains open, and the official form remains unsubmitted.
 **Product name:** RepoReady
 **GitHub repository:** `chandrakantdubey/repoready`
-**npm package:** `repoready-env-check` (not published as of 2026-12-02; npm registry returned 404)
+**npm package:** `repoready-env-check` (not published as of 2026-12-03; npm registry returned 404 on 2026-12-02)
 **Target:** A useful, public, solo-built release for the Build with Codex challenge
 **Workshop date:** 2026-11-15
 **Submission deadline:** 2026-12-15 (one month from the workshop date, as stated in the official challenge materials)
@@ -14,23 +14,23 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
-- The initial runnable CLI release 0.4.0 was published from [commit `533d363`](https://github.com/chandrakantdubey/repoready/commit/533d363); its verification is historical. The current [0.5.0 GitHub tarball release](https://github.com/chandrakantdubey/repoready/releases/tag/0.5.0) includes `.tool-versions` support and a portable [SHA-256 sidecar](https://github.com/chandrakantdubey/repoready/releases/download/0.5.0/repoready-env-check-0.5.0.tgz.sha256), which were downloaded and verified. A clean-prefix install reported version 0.5.0 and the demo scan found the Node pin at line 1. npm registry publishing remains optional because trusted-publisher setup is not configured.
+- The initial runnable CLI release 0.4.0 was published from [commit `533d363`](https://github.com/chandrakantdubey/repoready/commit/533d363); its verification is historical. The current [0.6.0 GitHub tarball release](https://github.com/chandrakantdubey/repoready/releases/tag/0.6.0) adds local-to-CI runtime parity. Its portable [SHA-256 sidecar](https://github.com/chandrakantdubey/repoready/releases/download/0.6.0/repoready-env-check-0.6.0.tgz.sha256) was downloaded and verified; a fresh global install reported version 0.6.0 and found both demo CI mismatches. npm registry publishing remains optional because trusted-publisher setup is not configured.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 44 cases across 23 checked-in synthetic repository fixtures, including asdf/mise runtime pins, aliases, fallback versions, conflicts, line evidence, bounded reads, redaction, Compose references, schema, symlinks, and workspace boundaries. `npm run typecheck` passed; the Python-enabled local suite passed 43 tests with one expected Windows-only skip; [all nine 0.5.0 CI jobs passed](https://github.com/chandrakantdubey/repoready/actions/runs/47053557234).
+- Automated test suite has 56 cases across 23 checked-in synthetic repository fixtures, including asdf/mise runtime pins, GitHub Actions version ranges/matrices, conflicts, line evidence, bounded reads, redaction, Compose references, schema, symlinks, and workspace boundaries. `npm run typecheck` passed; the Python-enabled local suite passed 55 tests with one expected Windows-only skip; [all nine 0.6.0 CI jobs passed](https://github.com/chandrakantdubey/repoready/actions/runs/47063825577).
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
-- The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The site links to release 0.5.0 and explains the metadata-read cap; the [0.5.0 Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/47053557204) succeeded and the page returned HTTP 200.
+- The synthetic Node/Python/Compose/Actions walkthrough and schema-valid JSON report are deployed publicly. The site links to release 0.6.0 and demonstrates two workflow parity findings; the [0.6.0 Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/47063825573) succeeded, the page returned HTTP 200, and the live report showed both CI findings.
 - Updated the Pages deployment workflow to immutable Node 24-compatible releases: [configure-pages v6](https://github.com/actions/configure-pages/releases/tag/v6.0.0), [upload-pages-artifact v5](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0), and [deploy-pages v5](https://github.com/actions/deploy-pages/releases/tag/v5.0.0).
 
 ## Latest completed build milestone
 
 - [Issue #30](https://github.com/chandrakantdubey/repoready/issues/30) added static support for numeric Node.js and Python pins in `.tool-versions`, the shared file read by asdf and mise. It reads the file once under the 1 MiB cap, uses the first declared request for each supported runtime, and reports source lines. Aliases and selectors remain informational. Local typecheck, Python-enabled regression suite, all nine CI jobs, the public 0.5.0 release checksum, clean installation, demo scan, and Pages deployment passed.
+- [Issue #31](https://github.com/chandrakantdubey/repoready/issues/31) adds read-only comparison of local runtime pins/ranges with `actions/setup-node` and `actions/setup-python`, including supported semver/PEP 440 inputs, simple matrix axes, shared files, and source-line evidence. Moving aliases and dynamic expressions stay informational. Typecheck, the 56-case suite, all nine CI jobs, the public 0.6.0 checksum, clean install, demo scan, and Pages deployment passed.
 
 ## Next product milestone
 
-- [Issue #31](https://github.com/chandrakantdubey/repoready/issues/31) adds safe comparison between root-level project runtime declarations and `actions/setup-node`/`actions/setup-python` workflow inputs. The implementation supports Node semver requests, Python numeric/x/comparator requests, simple matrix axes, shared pin files, metadata limits, and line-aware mismatch findings. Moving aliases and dynamic expressions remain informational. Local checks pass; public release and cross-platform CI verification are pending.
-- [Issue #32](https://github.com/chandrakantdubey/repoready/issues/32) tracks independent parity accuracy and developer diagnosis-time validation. Targets and a privacy-preserving protocol are recorded in the [validation plan](VALIDATION_PLAN.md); no participant results are claimed yet.
+- [Issue #32](https://github.com/chandrakantdubey/repoready/issues/32) is the next product milestone: independently measure parity accuracy and developer diagnosis time. Targets and a privacy-preserving protocol are recorded in the [validation plan](VALIDATION_PLAN.md); no participant results are claimed yet.
 
 ## 1. Product decision
 
