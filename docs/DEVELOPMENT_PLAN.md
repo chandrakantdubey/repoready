@@ -14,11 +14,11 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
-- Runnable CLI release 0.3.0 published and verified from its public tarball URL: <https://github.com/chandrakantdubey/repoready/releases/tag/0.3.0>. Its SHA-256, clean install, version 2 exact suppression behavior, and MCP tools were checked from the downloaded asset. npm registry publishing remains a separate follow-up because trusted-publisher setup is not configured yet.
+- Runnable CLI release 0.4.0 is published as a GitHub tarball and verified from its public asset; the checksum, clean install, CLI scan, and MCP entry point were checked. npm registry publishing remains separate because trusted-publisher setup is not configured yet.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 42 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, bounded metadata reads, secret redaction across output formats, Compose service shapes and local references, demo report schema, CLI exits, symlinks, and workspace boundaries. Locally 40 pass and two expected platform/CI-only cases skip; the 42-case cross-platform CI result is pending for the current changes.
+- Automated test suite has 42 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, bounded metadata reads, secret redaction across output formats, Compose service shapes and local references, demo report schema, CLI exits, symlinks, and workspace boundaries. Locally 40 pass and two expected platform/CI-only cases skip; the nine-job matrix passed for [commit `ec54bc3`](https://github.com/chandrakantdubey/repoready/commit/ec54bc3) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47046593057)).
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 - The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The static site deployment passed in [Pages run `47044620127`](https://github.com/chandrakantdubey/repoready/actions/runs/47044620127); both the page and sample JSON returned HTTP 200 on 2026-12-03.
 

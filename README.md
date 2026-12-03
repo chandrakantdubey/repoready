@@ -16,10 +16,10 @@ npm test
 node dist/cli.js scan --root /path/to/your/project
 ```
 
-Install the RepoReady 0.3.0 GitHub release artifact:
+Install the RepoReady 0.4.0 GitHub release artifact:
 
 ```sh
-npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.3.0/repoready-env-check-0.3.0.tgz
+npm install --global https://github.com/chandrakantdubey/repoready/releases/download/0.4.0/repoready-env-check-0.4.0.tgz
 repoready scan --root /path/to/your/project
 ```
 

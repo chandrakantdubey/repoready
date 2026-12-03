@@ -4,7 +4,7 @@ RepoReady can annotate a workflow run and add a Markdown summary without reposit
 
 ## Add the workflow
 
-Copy [`examples/github-actions/repoready.yml`](../examples/github-actions/repoready.yml) to `.github/workflows/repoready.yml` in the project you want to scan. The example installs the versioned tarball attached to the [GitHub release](https://github.com/chandrakantdubey/repoready/releases). Replace `0.3.0` in the example with the reviewed version you want to pin.
+Copy [`examples/github-actions/repoready.yml`](../examples/github-actions/repoready.yml) to `.github/workflows/repoready.yml` in the project you want to scan. The example installs the versioned 0.4.0 tarball attached to the [GitHub release](https://github.com/chandrakantdubey/repoready/releases). Pin another reviewed release if needed.
 
 The workflow runs on `pull_request` and pushes to `main`, requests only `contents: read`, and passes no token or secrets to RepoReady. It uses GitHub’s checkout and Node setup actions, then runs the RepoReady CLI against the checked-out workspace.
 

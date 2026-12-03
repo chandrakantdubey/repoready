@@ -38,6 +38,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 
 - [x] Publish and smoke-test GitHub CLI release 0.2.0
 - [x] Publish and smoke-test GitHub CLI release 0.3.0
+- [x] Publish and verify synchronized GitHub CLI release 0.4.0
 - [ ] Confirm npm package name and trusted publisher configuration
 - [ ] Publish first npm release with provenance
 - [x] Publish the documentation/demo site
