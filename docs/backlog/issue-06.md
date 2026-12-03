@@ -21,4 +21,6 @@ Parsing valid YAML is an initial signal, but developers need to catch common Com
 - Added regression coverage for invalid service fields, missing required references, optional env files, existing and named-volume paths, value redaction, and the fact that service commands are not executed.
 - Documented the supported subset and the need for Docker Compose validation for engine/interpolation checks.
 
-Verification: pending cross-platform CI.
+Verification: all 40 test cases and typecheck passed in the nine-job Linux/macOS/Windows × Node 22/24/26 matrix for [commit `445f8f3`](https://github.com/chandrakantdubey/repoready/commit/445f8f3) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47043023592)).
+
+Implementation: [commit `445f8f3`](https://github.com/chandrakantdubey/repoready/commit/445f8f3).

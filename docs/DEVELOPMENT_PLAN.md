@@ -18,7 +18,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 40 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, Compose service shapes and local references, CLI exits, symlinks, and workspace boundaries. The last full nine-job Linux/macOS/Windows × Node 22/24/26 matrix passed on [commit `2d228af`](https://github.com/chandrakantdubey/repoready/commit/2d228af) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46864891636)); the Compose changes are awaiting their CI run.
+- Automated test suite has 40 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, Compose service shapes and local references, CLI exits, symlinks, and workspace boundaries. All 40 cases and typecheck pass in the nine-job Linux/macOS/Windows × Node 22/24/26 matrix on [commit `445f8f3`](https://github.com/chandrakantdubey/repoready/commit/445f8f3) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47043023592)).
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
