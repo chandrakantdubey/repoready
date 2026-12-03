@@ -1,6 +1,6 @@
 {
   "name": "repoready-env-check",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Evidence-first checks for local development environment mismatches",
   "license": "MIT",
   "type": "module",

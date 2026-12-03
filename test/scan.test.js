@@ -132,7 +132,7 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
 
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.3.0");
+  assert.equal(result.stdout.trim(), "0.4.0");
 });
 
 test("scan results validate against the published JSON schema v1", async () => {
