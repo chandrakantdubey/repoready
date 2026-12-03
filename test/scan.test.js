@@ -819,6 +819,7 @@ test("demo workspace exercises the documented checks and its public sample stays
   assert.equal(JSON.stringify(result).includes("demo-only-value-not-a-secret"), false);
 
   const sample = JSON.parse(await readFile(path.join(process.cwd(), "site", "demo-report.json"), "utf8"));
+  const landingPage = await readFile(path.join(process.cwd(), "site", "index.html"), "utf8");
   const packageManifest = JSON.parse(await readFile(path.join(process.cwd(), "package.json"), "utf8"));
   const schema = JSON.parse(await readFile(path.join(process.cwd(), "schemas", "scan-result.v1.schema.json"), "utf8"));
   const validateSample = new Ajv({ allErrors: true }).compile(schema);
@@ -827,6 +828,8 @@ test("demo workspace exercises the documented checks and its public sample stays
   assert.equal(JSON.stringify(sample).includes("demo-only-value-not-a-secret"), false);
   assert.equal(Object.values(sample.summary).reduce((total, count) => total + count, 0), sample.findings.length);
   assert.equal(validateSample(sample), true, new Ajv().errorsText(validateSample.errors));
+  assert.ok(landingPage.includes("releases/tag/0.4.0"));
+  assert.ok(landingPage.includes("1 MiB metadata-read cap"));
   assert.ok(packageManifest.files.includes("docs/DEMO_WALKTHROUGH.md"));
   assert.ok(packageManifest.files.includes("examples/demo-workspace"));
 });

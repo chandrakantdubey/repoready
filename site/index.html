@@ -62,6 +62,7 @@
             <p class="lead">Find why a project will not run on your machine. RepoReady checks the setup you already have, points to the mismatch, and shows a safer next step.</p>
             <div class="actions">
               <a class="button" href="https://github.com/chandrakantdubey/repoready">Explore the project</a>
+              <a class="secondary" href="https://github.com/chandrakantdubey/repoready/releases/tag/0.4.0">Install RepoReady 0.4.0 ↗</a>
               <a class="secondary" href="https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md">Run the demo walkthrough ↗</a>
               <a class="secondary" href="demo-report.json">Open sample JSON ↗</a>
             </div>
@@ -107,11 +108,11 @@ Findings: 1 error(s), 5 warning(s), 2 info
           <div class="grid">
             <article class="card"><h3>Node.js</h3><p>Runtime pins, package manager declarations, and conflicting lockfiles.</p></article>
             <article class="card"><h3>Python</h3><p>PEP 440 project requirements and independent version checks for each available Python command.</p></article>
-            <article class="card"><h3>Local configuration</h3><p>Required, optional, and conditional environment names, exact code-and-file warning suppressions, and selected Compose service/path checks. Referenced file contents stay private; containers are never started.</p></article>
+            <article class="card"><h3>Local configuration</h3><p>Required, optional, and conditional environment names, exact code-and-file warning suppressions, selected Compose service/path checks, and a 1 MiB metadata-read cap. Referenced file contents stay private; containers are never started.</p></article>
           </div>
         </section>
         <section>
-          <div class="note"><strong>Use it with Codex and GitHub Actions.</strong> The local read-only MCP server exposes workspace scans and finding details. Read the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/MCP.md">Codex setup guide</a>, <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/GITHUB_ACTIONS.md">Actions workflow guide</a>, and <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/CONFIGURATION.md">configuration and suppression guide</a>. Try the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md">demo walkthrough</a> or get the CLI from <a href="https://github.com/chandrakantdubey/repoready/releases">GitHub Releases</a>.</div>
+          <div class="note"><strong>Use it with Codex and GitHub Actions.</strong> The local read-only MCP server exposes workspace scans and finding details. Read the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/MCP.md">Codex setup guide</a>, <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/GITHUB_ACTIONS.md">Actions workflow guide</a>, and <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/CONFIGURATION.md">configuration and suppression guide</a>. Try the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md">demo walkthrough</a> or install <a href="https://github.com/chandrakantdubey/repoready/releases/download/0.4.0/repoready-env-check-0.4.0.tgz">CLI release 0.4.0</a>.</div>
         </section>
       </main>
       <footer>RepoReady · MIT licensed · <a href="https://github.com/chandrakantdubey/repoready">Source and roadmap</a></footer>
