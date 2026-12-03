@@ -28,6 +28,7 @@
 - File readers resolve fixed metadata names under the selected root and reject paths outside it.
 - Before reading, the scanner checks that a known metadata path is a regular file and not a symlink. On POSIX it opens with no-follow and nonblocking flags; on all platforms it compares the opened file identity with the earlier file status before reading. This prevents a symlink swap from redirecting the read.
 - Lockfile detection uses lstat only and never reads lockfile contents.
+- Compose reference checks use lstat on relative path components only. They reject symlinks, paths outside the selected workspace, and unresolved/absolute references; referenced env files and bind-source contents are never opened.
 - Python probes try only py -3, python, and python3 on Windows, or python3 and python elsewhere. They pass only PATH and the Windows command-resolution variables, time out after two seconds, and accept at most 1 KiB of command output.
 - RepoReady does not run project scripts, package managers, build tools, containers, or arbitrary commands.
 
@@ -39,6 +40,7 @@
 | A configuration value is copied into an error | Use static parser and syntax explanations; do not emit raw invalid pins, requirements, package-manager values, or parser snippets. |
 | A repository script runs during scan | No package scripts, install hooks, Makefiles, Docker commands, or repository-provided executables are started. |
 | A symlink or traversal reads outside the selected root | Resolve known paths under the root, reject symlinks, use no-follow opens where available, verify opened-file identity, and canonicalize MCP roots and subpaths. |
+| A Compose path reference causes a secret file or out-of-root path to be inspected | Check only relative reference metadata with lstat, reject symlink components, keep the canonical path under the selected workspace, and never read referenced file contents. |
 | A parser crashes or hangs on malformed input | Catch parser errors and suppress their text; Python probes have time and output bounds. |
 | A very large metadata file exhausts memory or parser time | Known-file size limits are not yet enforced. The scanner reads selected metadata fully into memory; this remains a hardening follow-up. |
 | PATH points to an unexpected Python executable | Probe only fixed version commands with a reduced environment, a two-second timeout, and a 1 KiB output cap. The executable resolved through PATH is still external and must be trusted by the machine running RepoReady. |
@@ -49,4 +51,4 @@
 
 ## Residual risks and scope
 
-The scanner is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to execute. Python probes intentionally execute the installed interpreter selected through PATH. Very large metadata files are not size-limited yet. CLI output includes the selected scan root, and reports include environment-variable names where needed; users should review logs before sharing them publicly.
+The scanner is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to execute. Compose validation covers only documented structural fields and local relative path existence; Docker Engine, interpolation, and multi-file merge validation remain outside scope. Python probes intentionally execute the installed interpreter selected through PATH. Very large metadata files are not size-limited yet. CLI output includes the selected scan root, and reports include environment-variable names where needed; users should review logs before sharing them publicly.

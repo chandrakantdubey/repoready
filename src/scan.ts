@@ -10,7 +10,7 @@ import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
 import { environmentNameKey, readRepoReadyConfig } from "./config.js";
 import type { EnvironmentPolicy, FindingSuppression } from "./config.js";
-import { readRegularTextFile, regularFileExists } from "./files.js";
+import { inspectWorkspacePath, readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
 const supportedPackageManagers = new Set(["npm", "pnpm", "yarn", "bun"]);
@@ -491,7 +491,7 @@ async function detectCompose(root: string, findings: Finding[], projects: Set<st
     projects.add("Docker Compose");
     try {
       const data: unknown = parseYaml(text);
-      if (!data || typeof data !== "object" || Array.isArray(data) || !("services" in data)) {
+      if (!isComposeRecord(data) || !Object.hasOwn(data, "services")) {
         pushFinding(findings, {
           code: "COMPOSE_SERVICES_MISSING",
           severity: "warning",
@@ -502,8 +502,8 @@ async function detectCompose(root: string, findings: Finding[], projects: Set<st
           file,
         });
       } else {
-        const services = (data as { services?: unknown }).services;
-        if (!services || typeof services !== "object" || Array.isArray(services)) {
+        const services = data.services;
+        if (!isComposeRecord(services)) {
           pushFinding(findings, {
             code: "COMPOSE_SERVICES_MISSING",
             severity: "warning",
@@ -524,11 +524,75 @@ async function detectCompose(root: string, findings: Finding[], projects: Set<st
             file,
           });
         } else {
+          const entries = Object.entries(services);
+          const invalidCount = entries.filter(([, service]) => !isComposeService(service)).length;
+          if (invalidCount > 0) {
+            pushFinding(findings, {
+              code: "COMPOSE_SERVICE_INVALID",
+              severity: "error",
+              title: "Compose service definitions have an invalid shape",
+              detail: `${invalidCount} service definition(s) do not match the supported structural checks. Configuration values are omitted from reports.`,
+              evidence: `${file}: services mapping entries or supported fields are invalid`,
+              recommendation: "Make each service a mapping and check the supported image, build, env_file, command, entrypoint, and volumes field shapes.",
+              file,
+            });
+          }
+
+          let missingEnvFileCount = 0;
+          let missingBindPathCount = 0;
+          for (const [, service] of entries) {
+            if (!isComposeRecord(service)) continue;
+
+            const envFiles = normalizeEnvFiles(service.env_file);
+            if (envFiles) {
+              for (const envFile of envFiles) {
+                if (!envFile.required) continue;
+                const relativePath = safeRelativeReference(envFile.path, false);
+                if (!relativePath) continue;
+                if (await inspectWorkspacePath(root, relativePath, "file") === "missing") missingEnvFileCount += 1;
+              }
+            }
+
+            if (Array.isArray(service.volumes)) {
+              for (const volume of service.volumes) {
+                const source = bindSource(volume);
+                if (source === undefined) continue;
+                const relativePath = safeRelativeReference(source, true);
+                if (!relativePath) continue;
+                if (await inspectWorkspacePath(root, relativePath, "file-or-directory") === "missing") missingBindPathCount += 1;
+              }
+            }
+          }
+
+          if (missingEnvFileCount > 0) {
+            pushFinding(findings, {
+              code: "COMPOSE_ENV_FILE_MISSING",
+              severity: "error",
+              title: "A required Compose env_file reference is missing",
+              detail: `${missingEnvFileCount} required in-workspace relative env_file reference(s) do not point to an existing regular file. Referenced file contents were not read.`,
+              evidence: `${file}: required env_file references`,
+              recommendation: "Create the required env file or correct its reference. RepoReady checks existence only and never reads its contents.",
+              file,
+            });
+          }
+
+          if (missingBindPathCount > 0) {
+            pushFinding(findings, {
+              code: "COMPOSE_BIND_PATH_MISSING",
+              severity: "warning",
+              title: "A relative Compose bind source is missing",
+              detail: `${missingBindPathCount} in-workspace relative bind source(s) do not currently exist. Paths and configuration values are omitted from reports.`,
+              evidence: `${file}: relative bind mount sources`,
+              recommendation: "Create each intended bind source or correct the Compose reference. Some short-syntax mounts may create a directory automatically.",
+              file,
+            });
+          }
+
           pushFinding(findings, {
             code: "COMPOSE_CONFIG_PARSED",
             severity: "info",
             title: "Docker Compose configuration parsed",
-            detail: `RepoReady found ${Object.keys(services).length} service definition(s). No containers were started.`,
+            detail: `The YAML contains a non-empty services mapping with ${Object.keys(services).length} entr${Object.keys(services).length === 1 ? "y" : "ies"}. RepoReady applied selected static checks; no containers were started.`,
             evidence: `${file}: services mapping is present`,
             recommendation: "Use Docker Compose’s own config validation before deployment if you need full interpolation and engine-level checks.",
             file,
@@ -547,6 +611,77 @@ async function detectCompose(root: string, findings: Finding[], projects: Set<st
       });
     }
   }
+}
+
+function isComposeRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function normalizeEnvFiles(value: unknown): Array<{ path: string; required: boolean }> | undefined {
+  if (typeof value === "string") return value.length > 0 ? [{ path: value, required: true }] : undefined;
+  const entries = Array.isArray(value) ? value : [value];
+  if (entries.length === 0) return undefined;
+  const normalized: Array<{ path: string; required: boolean }> = [];
+  for (const entry of entries) {
+    if (typeof entry === "string") {
+      if (entry.length === 0) return undefined;
+      normalized.push({ path: entry, required: true });
+      continue;
+    }
+    if (!isComposeRecord(entry) || typeof entry.path !== "string" || entry.path.length === 0) return undefined;
+    if (entry.required !== undefined && typeof entry.required !== "boolean") return undefined;
+    normalized.push({ path: entry.path, required: entry.required !== false });
+  }
+  return normalized;
+}
+
+function safeRelativeReference(value: string, bindSource: boolean): string | undefined {
+  if (value.length === 0 || value.includes("$") || path.isAbsolute(value) || path.win32.isAbsolute(value)) return undefined;
+  if (process.platform !== "win32" && value.includes("\\")) return undefined;
+  if (!bindSource) return value;
+  const portable = process.platform === "win32" ? value.replaceAll("\\", "/") : value;
+  return portable === "." || portable === ".." || portable.startsWith("./") || portable.startsWith("../") ? value : undefined;
+}
+
+function bindSource(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    if (/^[A-Za-z]:[\\/]/.test(value) || value.startsWith("\\\\")) return undefined;
+    const separator = value.indexOf(":");
+    if (separator <= 0) return undefined;
+    return value.slice(0, separator);
+  }
+  if (!isComposeRecord(value) || value.type !== "bind" || typeof value.source !== "string") return undefined;
+  return value.source;
+}
+
+function isComposeService(value: unknown): boolean {
+  if (!isComposeRecord(value)) return false;
+  if (value.image !== undefined && typeof value.image !== "string") return false;
+  if (value.build !== undefined && typeof value.build !== "string" && !isComposeRecord(value.build)) return false;
+  if (isComposeRecord(value.build) && value.build.context !== undefined && typeof value.build.context !== "string") return false;
+  if (value.env_file !== undefined && normalizeEnvFiles(value.env_file) === undefined) return false;
+  for (const key of ["command", "entrypoint"]) {
+    const command = value[key];
+    if (command !== undefined && command !== null && typeof command !== "string" &&
+      !(Array.isArray(command) && command.every((part) => typeof part === "string"))) return false;
+  }
+  if (value.volumes !== undefined) {
+    if (!Array.isArray(value.volumes)) return false;
+    for (const volume of value.volumes) {
+      if (typeof volume === "string") {
+        const separator = volume.indexOf(":");
+        if (separator <= 0 || separator === volume.length - 1) return false;
+        continue;
+      }
+      if (!isComposeRecord(volume) || typeof volume.type !== "string" || volume.type.length === 0 ||
+        typeof volume.target !== "string" || volume.target.length === 0) return false;
+      if (volume.source !== undefined && typeof volume.source !== "string") return false;
+      if (volume.type === "bind" && (typeof volume.source !== "string" || volume.source.length === 0)) return false;
+    }
+  }
+  return true;
 }
 
 export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {

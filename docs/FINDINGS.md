@@ -27,6 +27,9 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 | `ENVIRONMENT_VARIABLE_REQUIRED` | error | `.repoready.toml`, process variable names | A name marked required is absent; provide it through the appropriate local or CI environment. |
 | `COMPOSE_SERVICES_MISSING` | warning | Recognized Compose YAML file | YAML has no top-level `services` mapping; add one or remove the misidentified file. |
 | `COMPOSE_SERVICES_EMPTY` | warning | Recognized Compose YAML file | `services` is empty; add a service or remove the unused file. |
-| `COMPOSE_CONFIG_PARSED` | info | Recognized Compose YAML file | YAML contains a non-empty service mapping; use Docker Compose validation for engine/interpolation checks. |
+| `COMPOSE_SERVICE_INVALID` | error | Recognized Compose YAML file | A service entry or selected supported field has an invalid shape; review the service mapping without relying on parser snippets. |
+| `COMPOSE_CONFIG_PARSED` | info | Recognized Compose YAML file | YAML contains a non-empty service mapping; this is a partial static check, so use Docker Compose validation for full engine/interpolation checks. |
+| `COMPOSE_ENV_FILE_MISSING` | error | Recognized Compose YAML file | A required relative `env_file` reference does not point to an existing regular file inside the workspace; create it or correct the reference. File contents are never read. |
+| `COMPOSE_BIND_PATH_MISSING` | warning | Recognized Compose YAML file | A relative bind source does not currently exist inside the workspace; create it or correct the reference. Compose may create some short-syntax bind sources automatically. |
 | `COMPOSE_YAML_INVALID` | error | Recognized Compose YAML file | YAML parsing failed; correct the syntax. Parser snippets are omitted from reports. |
 | `NO_SUPPORTED_PROJECT_FOUND` | info | Selected scan root | No recognized root-level configuration was found; select the project root or add a supported manifest. |

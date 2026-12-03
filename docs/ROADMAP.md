@@ -9,9 +9,9 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Node.js runtime checks and Python PEP 440 interpreter checks
 - [x] Package-manager/lockfile consistency check
 - [x] `.env.example` names-only check
-- [x] Docker Compose YAML parsing without starting containers
+- [x] Docker Compose structure and selected service-field checks plus relative env_file/bind-source existence checks, without reading referenced contents or starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 37-case regression suite with 20 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
+- [x] 40-case regression suite with 20 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, Compose structural/reference diagnostics, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
 - [x] Expand fixtures for clean repositories, supported mismatches, unsupported syntax, malformed files, missing tools, secret-shaped values, and symlink/path boundaries
 
 ## Integrations
@@ -31,6 +31,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Narrowly scoped finding suppressions
 - [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix
 - [x] Privacy, file-path, process-probe, and workflow supply-chain audit; full-SHA action pins and secret-redaction coverage verified in the nine-job matrix (metadata file-size limit remains follow-up)
+- [x] Docker Compose service-structure and safe local-reference diagnostics; full Compose Engine validation remains out of scope
 - [ ] Installation and troubleshooting documentation
 
 ## Release

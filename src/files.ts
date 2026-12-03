@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { lstat, open } from "node:fs/promises";
+import { lstat, open, realpath } from "node:fs/promises";
 import path from "node:path";
 
 export async function readRegularTextFile(root: string, relativePath: string): Promise<string | undefined> {
@@ -36,4 +36,57 @@ export async function regularFileExists(root: string, relativePath: string): Pro
   } catch {
     return false;
   }
+}
+
+export type WorkspacePathStatus = "file" | "directory" | "missing" | "unavailable";
+
+/** Inspect a workspace-relative path using lstat only; never follows a path symlink or reads file contents. */
+export async function inspectWorkspacePath(
+  root: string,
+  relativePath: string,
+  expected: "file" | "file-or-directory",
+): Promise<WorkspacePathStatus> {
+  if (path.isAbsolute(relativePath) || path.win32.isAbsolute(relativePath)) return "unavailable";
+
+  let canonicalRoot: string;
+  try {
+    canonicalRoot = await realpath(root);
+  } catch {
+    return "unavailable";
+  }
+
+  const absolutePath = path.resolve(canonicalRoot, relativePath);
+  const containedPath = path.relative(canonicalRoot, absolutePath);
+  if (containedPath === "") return expected === "file" ? "missing" : "directory";
+  if (
+    containedPath === ".." ||
+    containedPath.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(containedPath)
+  ) {
+    return "unavailable";
+  }
+
+  const segments = containedPath.split(path.sep).filter(Boolean);
+  let currentPath = canonicalRoot;
+  for (const [index, segment] of segments.entries()) {
+    currentPath = path.join(currentPath, segment);
+    let info;
+    try {
+      info = await lstat(currentPath);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      return code === "ENOENT" || code === "ENOTDIR" ? "missing" : "unavailable";
+    }
+
+    if (info.isSymbolicLink()) return "unavailable";
+    const lastSegment = index === segments.length - 1;
+    if (!lastSegment && !info.isDirectory()) return "missing";
+    if (lastSegment) {
+      if (info.isFile()) return "file";
+      if (info.isDirectory()) return expected === "file-or-directory" ? "directory" : "missing";
+      return "missing";
+    }
+  }
+
+  return "unavailable";
 }

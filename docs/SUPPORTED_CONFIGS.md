@@ -33,7 +33,11 @@ It does not read `.env`, parse shell expansion or multiline values, or decide wh
 
 ## Docker Compose
 
-The scanner recognizes `compose.yaml`, `compose.yml`, `docker-compose.yaml`, and `docker-compose.yml` at the selected root. It parses YAML and checks that the top-level `services` value is a non-empty mapping. It does not validate each service definition, resolve interpolation, merge override files, contact Docker, validate against a particular engine version, or start containers.
+The scanner recognizes `compose.yaml`, `compose.yml`, `docker-compose.yaml`, and `docker-compose.yml` at the selected root. It parses YAML, checks that `services` is a non-empty mapping, and checks that each service is a mapping. For selected service fields it validates the basic shapes of `image`, `build`, `command`, `entrypoint`, `env_file`, and `volumes`; it does not validate every Compose field or enforce a specific Compose version.
+
+Required relative `env_file` references and relative bind sources written with `./` or `../` are checked for existence relative to the Compose file. For long volume syntax, this applies when `type` is `bind`. `env_file` entries with `required: false` are allowed to be absent. The scanner uses `lstat` on path components only; it never opens referenced files, follows symlinks, or checks paths outside the selected workspace. Absolute paths and paths containing unresolved variable interpolation are skipped. A missing short-syntax bind source is a warning because Compose may create a directory for some mounts.
+
+These are static checks, not full Compose validation. RepoReady does not resolve interpolation, merge override files, process `include` or `extends`, validate the complete Compose specification, contact Docker, or start/build/pull containers. Run Docker Compose's own config validation when engine and interpolation checks are needed. See Docker's [services reference](https://docs.docker.com/reference/compose-file/services/), [`env_file` reference](https://docs.docker.com/reference/compose-file/services/#env_file), and [volumes reference](https://docs.docker.com/reference/compose-file/services/#volumes).
 
 ## Other files and directories
 

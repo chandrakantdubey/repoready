@@ -14,7 +14,7 @@ scanWorkspace(root)
      ├── Python checks
      ├── versioned RepoReady configuration (.repoready.toml)
      ├── environment-name policy check (.env.example and configured names)
-     └── Docker Compose YAML check (parse only)
+     └── Docker Compose YAML structure and safe relative-reference checks (metadata only)
              │
              ▼
       shared finding model

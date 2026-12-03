@@ -4,7 +4,7 @@
 
 RepoReady is local-first. It does not need an account, send scan data to a server, change files, install packages, run project scripts, or start containers during a normal scan.
 
-> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and Docker Compose YAML structure. A local read-only MCP server is available for Codex. See the development plan and open issues for remaining work.
+> **Early development:** the CLI currently checks Node.js and Python version declarations, Node package-manager/lockfile consistency, `.env.example` variable names, and a documented subset of Docker Compose structure and local file references. A local read-only MCP server is available for Codex. See the development plan and open issues for remaining work.
 
 ## Quick start
 
@@ -38,7 +38,7 @@ Use `--strict` to return a failing exit code when the scan finds warnings or err
 - Compare `.python-version` pins and PEP 440 `project.requires-python` specifiers from `pyproject.toml` with available Python interpreters.
 - Probe each available Python command separately: `python3` and `python` on macOS/Linux; `py -3`, `python`, and `python3` on Windows. Reports name the command and version, and do not guess which interpreter the project will invoke.
 - Compare variable **names** from `.env.example` and `.repoready.toml` with the current process environment. Mark names required, optional, conditional, or ignored; values are never included in findings.
-- Parse common Docker Compose YAML filenames and report syntax or missing-service issues. Containers are never started.
+- Check common Docker Compose YAML filenames for service structure, selected field shapes, and missing required relative `env_file` or bind-source paths. Compose commands and file contents are never run or read.
 - Render terminal, JSON, or GitHub Actions output.
 
 See the [supported configuration matrix](docs/SUPPORTED_CONFIGS.md), [environment policy configuration](docs/CONFIGURATION.md), [finding code registry](docs/FINDINGS.md), and [JSON result schema v1](docs/SCAN_RESULT_V1.md) for exact file coverage, limitations, and the structured output contract.
@@ -63,7 +63,7 @@ RepoReady will say when it cannot evaluate a range or configuration. It does not
 
 - `.env` files are never opened. `.env.example` is used only to extract variable names; values are discarded and never displayed.
 - Default scans do not install, execute, or modify project code or configuration.
-- Docker Compose files are parsed as YAML; no Docker command is run and no container is started.
+- Docker Compose files are parsed as YAML and selected relative paths are checked with file metadata only; no referenced file contents are read, no Docker command is run, and no container is started.
 - Local scans do not require a network connection after installation.
 - The CLI probes Python using fixed `--version` arguments with a short timeout and a reduced environment. Probe order is `python3`, then `python` on macOS/Linux; `py -3`, then `python`, then `python3` on Windows. Every successful command is evaluated independently.
 

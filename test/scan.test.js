@@ -8,6 +8,7 @@ import Ajv from "ajv";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parse as parseYaml } from "yaml";
+import { inspectWorkspacePath } from "../dist/files.js";
 import { FINDING_SEVERITY_BY_CODE, isSuppressibleFindingCode } from "../dist/finding-codes.js";
 import { renderMarkdown, renderText, writeGitHubReport } from "../dist/reporters.js";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
@@ -663,10 +664,11 @@ test("reports missing environment names without exposing template or local value
 
 test("parses Compose files without running containers and suppresses parser snippets", async () => {
   const validRoot = await makeWorkspace({
-    "compose.yaml": "services:\n  web:\n    image: example/web\n    command: [\"echo\", \"never-run\"]\n",
+    "compose.yaml": "services:\n  web:\n    image: example/web\n    command: [\"node\", \"-e\", \"require('node:fs').writeFileSync('compose-command-ran', 'yes')\"]\n",
   });
   const validResult = await scanWorkspace({ root: validRoot, environmentNames: [] });
   assert.ok(validResult.findings.some((item) => item.code === "COMPOSE_CONFIG_PARSED"));
+  await assert.rejects(access(path.join(validRoot, "compose-command-ran")));
 
   const invalidServicesRoot = await makeWorkspace({
     "compose.yaml": "services: [not-a-mapping]\n",
@@ -681,6 +683,79 @@ test("parses Compose files without running containers and suppresses parser snip
   const report = JSON.stringify(invalidResult);
   assert.ok(invalidResult.findings.some((item) => item.code === "COMPOSE_YAML_INVALID"));
   assert.equal(report.includes("secret-parser-fragment"), false);
+});
+
+test("rejects invalid Compose service field shapes without echoing configuration values", async () => {
+  const root = await makeWorkspace({
+    "compose.yaml": "services:\n  PRIVATE_SERVICE_NAME:\n    image: [PRIVATE_IMAGE_VALUE]\n    env_file: 17\n    volumes: not-a-list\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const finding = result.findings.find((item) => item.code === "COMPOSE_SERVICE_INVALID");
+  const report = JSON.stringify(result);
+  assert.equal(finding?.severity, "error");
+  assert.equal(report.includes("PRIVATE_SERVICE_NAME"), false);
+  assert.equal(report.includes("PRIVATE_IMAGE_VALUE"), false);
+  assert.equal(report.includes("not-a-list"), false);
+});
+
+test("checks required Compose env files and relative bind sources without reading values", async () => {
+  const root = await makeWorkspace({
+    "compose.yaml": [
+      "services:",
+      "  web:",
+      "    image: example/web",
+      "    command: [\"echo\", \"never-run\"]",
+      "    env_file:",
+      "      - ./.env",
+      "      - ./PRIVATE_MISSING_ENV_FILE",
+      "      - path: ./PRIVATE_OPTIONAL_ENV_FILE",
+      "        required: false",
+      "    volumes:",
+      "      - ./PRIVATE_MISSING_BIND_PATH:/data",
+      "      - ./present-data:/existing",
+      "      - shared-data:/shared",
+      "      - type: bind",
+      "        source: ./PRIVATE_MISSING_LONG_BIND_PATH",
+      "        target: /config",
+      "volumes:",
+      "  shared-data: {}",
+      "",
+    ].join("\n"),
+    ".env": "PRIVATE_ENV_FILE_CONTENT=never-report-this\n",
+    "present-data/.keep": "present\n",
+  });
+
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const envFinding = result.findings.find((item) => item.code === "COMPOSE_ENV_FILE_MISSING");
+  const bindFinding = result.findings.find((item) => item.code === "COMPOSE_BIND_PATH_MISSING");
+  const report = JSON.stringify(result);
+  assert.equal(envFinding?.severity, "error");
+  assert.match(envFinding?.detail ?? "", /1 required/);
+  assert.equal(bindFinding?.severity, "warning");
+  assert.match(bindFinding?.detail ?? "", /2 in-workspace/);
+  for (const privateValue of [
+    "PRIVATE_MISSING_ENV_FILE",
+    "PRIVATE_OPTIONAL_ENV_FILE",
+    "PRIVATE_MISSING_BIND_PATH",
+    "PRIVATE_MISSING_LONG_BIND_PATH",
+    "never-report-this",
+  ]) assert.equal(report.includes(privateValue), false);
+});
+
+test("does not follow symlinked Compose references or inspect paths outside the workspace", { skip: process.platform === "win32" }, async () => {
+  const externalRoot = await mkdtemp(path.join(os.tmpdir(), "repoready-compose-external-"));
+  temporaryRoots.add(externalRoot);
+  await writeFile(path.join(externalRoot, "secret.env"), "PRIVATE_EXTERNAL_VALUE=never-read\n", "utf8");
+  const root = await makeWorkspace({
+    "compose.yaml": "services:\n  web:\n    image: example/web\n    env_file: ./linked/secret.env\n",
+  });
+  await symlink(externalRoot, path.join(root, "linked"), "dir");
+
+  assert.equal(await inspectWorkspacePath(root, "linked/secret.env", "file"), "unavailable");
+  assert.equal(await inspectWorkspacePath(root, "../outside.env", "file"), "unavailable");
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  assert.equal(result.findings.some((item) => item.code === "COMPOSE_ENV_FILE_MISSING"), false);
+  assert.equal(JSON.stringify(result).includes("PRIVATE_EXTERNAL_VALUE"), false);
 });
 
 test("does not execute package scripts while scanning", async () => {

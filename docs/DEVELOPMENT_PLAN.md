@@ -18,7 +18,7 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 37 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, CLI exits, symlinks, and workspace boundaries. The nine-job Linux/macOS/Windows × Node 22/24/26 matrix and typecheck pass on [commit `2d228af`](https://github.com/chandrakantdubey/repoready/commit/2d228af) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46864891636)).
+- Automated test suite has 40 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, Compose service shapes and local references, CLI exits, symlinks, and workspace boundaries. The last full nine-job Linux/macOS/Windows × Node 22/24/26 matrix passed on [commit `2d228af`](https://github.com/chandrakantdubey/repoready/commit/2d228af) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46864891636)); the Compose changes are awaiting their CI run.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 
 ## 1. Product decision
@@ -130,7 +130,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 
 ### Milestone 3 — Add integrations and a complete workflow
 
-- Add Docker Compose static checks; do not start containers.
+- Add Docker Compose static checks for the documented service subset and workspace-relative `env_file`/bind references; never read referenced contents or start containers.
 - Add GitHub Actions output using annotations and `GITHUB_STEP_SUMMARY`.
 - Document a minimal workflow users can copy into a repository.
 - Add the local MCP server and Codex configuration example, exposing only read-only scan/detail tools.
@@ -196,7 +196,7 @@ Create these as issues after the repository is created. Add labels such as `scop
 5. **Detect Python project/runtime mismatches** — supported metadata and installed-runtime comparison.
 6. **Check package-manager and lockfile consistency** — report conflicts without installing dependencies.
 7. **Compare declared environment-variable names safely** — keys only; ignore values and support optional variables.
-8. **Add Docker Compose static diagnostics** — parse configuration; never start containers.
+8. **Add Docker Compose static diagnostics** — validate selected structure and safe local references; never read referenced file contents or start containers.
 9. **Implement terminal and JSON reporters** — paths, evidence, remediation, exit codes.
 10. **Add GitHub Actions annotations and job summary** — no write permissions, no PR comments, fixture workflow.
 11. **Add read-only RepoReady MCP server** — local stdio transport, workspace boundary, Codex setup documentation.

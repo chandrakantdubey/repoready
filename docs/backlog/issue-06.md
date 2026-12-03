@@ -13,3 +13,12 @@ Parsing valid YAML is an initial signal, but developers need to catch common Com
 - Never start, build, or pull containers during a normal scan.
 - Suppress parser snippets that could reveal configuration values.
 - Document where Docker Engine validation is still required.
+
+## Delivered
+
+- Validated the top-level services mapping, service definitions, and the supported shapes of `image`, `build`, `command`, `entrypoint`, `env_file`, and `volumes`.
+- Checked required relative env files and relative bind sources using `lstat` only; symlinks, out-of-workspace paths, absolute paths, and unresolved interpolations are not inspected. Referenced contents are never read.
+- Added regression coverage for invalid service fields, missing required references, optional env files, existing and named-volume paths, value redaction, and the fact that service commands are not executed.
+- Documented the supported subset and the need for Docker Compose validation for engine/interpolation checks.
+
+Verification: pending cross-platform CI.
