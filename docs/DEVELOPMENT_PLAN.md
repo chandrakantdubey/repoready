@@ -18,8 +18,9 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 41 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, secret redaction across output formats, Compose service shapes and local references, demo report schema, CLI exits, symlinks, and workspace boundaries. Locally 39 pass and two expected platform/CI-only cases skip; the latest nine-job matrix passed the previous 40-case code on [commit `445f8f3`](https://github.com/chandrakantdubey/repoready/commit/445f8f3) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47043023592)).
+- Automated test suite has 42 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, bounded metadata reads, secret redaction across output formats, Compose service shapes and local references, demo report schema, CLI exits, symlinks, and workspace boundaries. Locally 40 pass and two expected platform/CI-only cases skip; the 42-case cross-platform CI result is pending for the current changes.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
+- The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The static site deployment passed in [Pages run `47044620127`](https://github.com/chandrakantdubey/repoready/actions/runs/47044620127); both the page and sample JSON returned HTTP 200 on 2026-12-03.
 
 ## 1. Product decision
 
@@ -28,6 +29,10 @@ RepoReady is a cross-platform developer setup checker. It helps answer: “Why d
 It reads a repository’s declared runtimes and project configuration, checks the local machine, and returns findings with evidence and repair guidance. Developers can run it locally, add it to GitHub Actions, or let Codex call its read-only tools through MCP.
 
 The improvement over environment managers is the workflow: RepoReady diagnoses the setup a team already has and verifies the mismatch, without requiring migration to a new environment manager or a hosted development environment. GitHub Codespaces/dev containers configure reproducible environments, while mise manages tool versions, environment variables, and tasks; RepoReady is intended to sit beside those tools and explain failures in existing projects. This is a product-positioning hypothesis to validate against real repositories.
+
+### Early configuration compatibility review
+
+On 2026-12-03, a read-only review of three pinned public Compose configurations found patterns that shape the supported subset: [n8n](https://github.com/n8n-io/n8n/blob/4233092c8cbe0d1fe60f5dee25627a28c1f1fbc5/docker/get-n8n-compose.yml) uses environment-file references, variable-based image tags, and named volumes; [Immich](https://github.com/immich-app/immich/blob/1bcde409f6148efbc3af0134f201050fcc1ff9cb/docker/docker-compose.yml) uses list-form `env_file`, interpolated host paths, and named volumes; [Outline](https://github.com/outline/outline/blob/731d681c26ff249a1916d540d6e5fe38b52dcbcc/docker-compose.yml) interpolates port values. This was static file inspection only: no repositories were cloned or executed, and no scanner output or developer task was evaluated. These examples confirm configuration patterns, not the frequency or severity of the user pain. Validate that with developers before treating the product-positioning hypothesis as proven.
 
 ### Primary user and job
 
@@ -110,7 +115,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 ### Milestone 1 — Understand, specify, and establish the project
 
 - Confirm the most common setup failure RepoReady will solve and inspect a small set of representative public or user-owned repositories.
-- Walk through 3–5 representative repositories and record which findings are genuinely actionable; only implement checks with a clear source of truth and expected result.
+- Review 3–5 representative repositories and record which findings are genuinely actionable; only implement checks with a clear source of truth and expected result. **Progress:** three pinned Compose files have had read-only compatibility review. Their patterns informed scope limits; checking actual RepoReady findings and validating the underlying pain with developers remain open.
 - Use the official stage names from the submission form: Understand, Plan, Build, Test, Review, Document, Ship, and Automate. Map one visible artifact and Codex evidence to every stage.
 - Write a one-page product spec, threat model, supported-file matrix, CLI behavior, and acceptance criteria.
 - Create and configure the public repository; use `gh` to add labels, milestones, and the issue backlog below.

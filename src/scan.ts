@@ -10,7 +10,7 @@ import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
 import { environmentNameKey, readRepoReadyConfig } from "./config.js";
 import type { EnvironmentPolicy, FindingSuppression } from "./config.js";
-import { inspectWorkspacePath, readRegularTextFile, regularFileExists } from "./files.js";
+import { inspectWorkspacePath, MAX_METADATA_FILE_BYTES, readRegularTextFile, regularFileExists } from "./files.js";
 import type { Finding, ScanOptions, ScanResult, Severity } from "./types.js";
 
 const supportedPackageManagers = new Set(["npm", "pnpm", "yarn", "bun"]);
@@ -101,13 +101,18 @@ function summarize(findings: Finding[]): Record<Severity, number> {
   );
 }
 
-async function detectNodeProject(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
-  const packageText = await readRegularTextFile(root, "package.json");
+async function detectNodeProject(
+  root: string,
+  findings: Finding[],
+  projects: Set<string>,
+  oversizedFiles: Set<string>,
+): Promise<void> {
+  const packageText = await readRegularTextFile(root, "package.json", () => oversizedFiles.add("package.json"));
   const packageManagerFiles = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"];
   const presentLocks: string[] = [];
   for (const file of packageManagerFiles) if (await regularFileExists(root, file)) presentLocks.push(file);
 
-  if (packageText === undefined && presentLocks.length === 0) return;
+  if (packageText === undefined && presentLocks.length === 0 && !oversizedFiles.has("package.json")) return;
   projects.add("Node.js");
 
   let packageData: { engines?: { node?: unknown }; packageManager?: unknown } = {};
@@ -169,7 +174,7 @@ async function detectNodeProject(root: string, findings: Finding[], projects: Se
 
   const nodePins: Array<{ file: string; version: VersionParts }> = [];
   for (const file of [".nvmrc", ".node-version"]) {
-    const text = await readRegularTextFile(root, file);
+    const text = await readRegularTextFile(root, file, () => oversizedFiles.add(file));
     if (text === undefined) continue;
     const firstLine = text.split(/\r?\n/, 1)[0]?.trim() ?? "";
     const parsed = versionParts(firstLine);
@@ -281,11 +286,17 @@ function probePython(): PythonInterpreter[] {
   return found;
 }
 
-async function detectPythonProject(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
-  const versionText = await readRegularTextFile(root, ".python-version");
-  const pyprojectText = await readRegularTextFile(root, "pyproject.toml");
-  const requirementsText = await readRegularTextFile(root, "requirements.txt");
-  if (versionText === undefined && pyprojectText === undefined && requirementsText === undefined) return;
+async function detectPythonProject(
+  root: string,
+  findings: Finding[],
+  projects: Set<string>,
+  oversizedFiles: Set<string>,
+): Promise<void> {
+  const versionText = await readRegularTextFile(root, ".python-version", () => oversizedFiles.add(".python-version"));
+  const pyprojectText = await readRegularTextFile(root, "pyproject.toml", () => oversizedFiles.add("pyproject.toml"));
+  const requirementsText = await readRegularTextFile(root, "requirements.txt", () => oversizedFiles.add("requirements.txt"));
+  if (versionText === undefined && pyprojectText === undefined && requirementsText === undefined &&
+    ![".python-version", "pyproject.toml", "requirements.txt"].some((file) => oversizedFiles.has(file))) return;
   projects.add("Python");
 
   let expected: VersionParts | undefined;
@@ -428,10 +439,11 @@ async function detectEnvironmentExample(
   environmentNames: Set<string>,
   projects: Set<string>,
   policy: EnvironmentPolicy,
+  oversizedFiles: Set<string>,
 ): Promise<void> {
   const relativePath = ".env.example";
-  const text = await readRegularTextFile(root, relativePath);
-  if (text !== undefined) projects.add("Environment template");
+  const text = await readRegularTextFile(root, relativePath, () => oversizedFiles.add(relativePath));
+  if (text !== undefined || oversizedFiles.has(relativePath)) projects.add("Environment template");
   const entries = text?.split(/\r?\n/) ?? [];
   const names = new Map<string, { name: string; evidence: string; file: string; line?: number }>();
   for (let index = 0; index < entries.length; index += 1) {
@@ -483,11 +495,14 @@ async function detectEnvironmentExample(
   }
 }
 
-async function detectCompose(root: string, findings: Finding[], projects: Set<string>): Promise<void> {
+async function detectCompose(root: string, findings: Finding[], projects: Set<string>, oversizedFiles: Set<string>): Promise<void> {
   const files = ["compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"];
   for (const file of files) {
-    const text = await readRegularTextFile(root, file);
-    if (text === undefined) continue;
+    const text = await readRegularTextFile(root, file, () => oversizedFiles.add(file));
+    if (text === undefined) {
+      if (oversizedFiles.has(file)) projects.add("Docker Compose");
+      continue;
+    }
     projects.add("Docker Compose");
     try {
       const data: unknown = parseYaml(text);
@@ -688,18 +703,31 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   const root = path.resolve(options.root);
   const findings: Finding[] = [];
   const projects = new Set<string>();
+  const oversizedFiles = new Set<string>();
   const environmentNames = new Set(Array.from(options.environmentNames ?? Object.keys(process.env), environmentNameKey));
-  const config = await readRepoReadyConfig(root);
+  const config = await readRepoReadyConfig(root, () => oversizedFiles.add(".repoready.toml"));
 
-  if (config.present) projects.add("RepoReady configuration");
+  if (config.present || oversizedFiles.has(".repoready.toml")) projects.add("RepoReady configuration");
   if (config.finding) findings.push(config.finding);
 
-  await detectNodeProject(root, findings, projects);
-  await detectPythonProject(root, findings, projects);
-  await detectEnvironmentExample(root, findings, environmentNames, projects, config.policy);
-  await detectCompose(root, findings, projects);
+  await detectNodeProject(root, findings, projects, oversizedFiles);
+  await detectPythonProject(root, findings, projects, oversizedFiles);
+  await detectEnvironmentExample(root, findings, environmentNames, projects, config.policy, oversizedFiles);
+  await detectCompose(root, findings, projects, oversizedFiles);
 
-  if (projects.size === 0) {
+  for (const file of [...oversizedFiles].sort()) {
+    pushFinding(findings, {
+      code: "SCAN_METADATA_TOO_LARGE",
+      severity: "warning",
+      title: "A supported metadata file exceeds the inspection limit",
+      detail: `The file is larger than ${MAX_METADATA_FILE_BYTES} bytes and was not parsed. File contents are not included in this report.`,
+      evidence: `${file}: exceeds the ${MAX_METADATA_FILE_BYTES}-byte metadata limit`,
+      recommendation: "Reduce or split this metadata file, then rerun RepoReady. Use the ecosystem’s own tooling to inspect generated or unusually large files.",
+      file,
+    });
+  }
+
+  if (projects.size === 0 && oversizedFiles.size === 0) {
     pushFinding(findings, {
       code: "NO_SUPPORTED_PROJECT_FOUND",
       severity: "info",

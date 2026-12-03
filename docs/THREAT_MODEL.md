@@ -27,6 +27,7 @@
 
 - File readers resolve fixed metadata names under the selected root and reject paths outside it.
 - Before reading, the scanner checks that a known metadata path is a regular file and not a symlink. On POSIX it opens with no-follow and nonblocking flags; on all platforms it compares the opened file identity with the earlier file status before reading. This prevents a symlink swap from redirecting the read.
+- Content reads are capped at 1,048,576 bytes, including a one-byte-over-limit probe if the file grows after its initial size check. Larger supported metadata files are skipped with `SCAN_METADATA_TOO_LARGE`; the finding does not include file contents.
 - Lockfile detection uses lstat only and never reads lockfile contents.
 - Compose reference checks use lstat on relative path components only. They reject symlinks, paths outside the selected workspace, and unresolved/absolute references; referenced env files and bind-source contents are never opened.
 - Python probes try only py -3, python, and python3 on Windows, or python3 and python elsewhere. They pass only PATH and the Windows command-resolution variables, time out after two seconds, and accept at most 1 KiB of command output.
@@ -42,7 +43,7 @@
 | A symlink or traversal reads outside the selected root | Resolve known paths under the root, reject symlinks, use no-follow opens where available, verify opened-file identity, and canonicalize MCP roots and subpaths. |
 | A Compose path reference causes a secret file or out-of-root path to be inspected | Check only relative reference metadata with lstat, reject symlink components, keep the canonical path under the selected workspace, and never read referenced file contents. |
 | A parser crashes or hangs on malformed input | Catch parser errors and suppress their text; Python probes have time and output bounds. |
-| A very large metadata file exhausts memory or parser time | Known-file size limits are not yet enforced. The scanner reads selected metadata fully into memory; this remains a hardening follow-up. |
+| A very large metadata file exhausts memory or parser time | Limit content reads to 1,048,576 bytes, stop before passing larger input to parsers, and emit a value-free warning for each skipped supported file. |
 | PATH points to an unexpected Python executable | Probe only fixed version commands with a reduced environment, a two-second timeout, and a 1 KiB output cap. The executable resolved through PATH is still external and must be trusted by the machine running RepoReady. |
 | Pull request code obtains a write token or checkout credential | Workflows grant contents: read, checkout sets persist-credentials: false, and no secrets, PR comments, or pull_request_target are used. |
 | A GitHub Action tag changes without review | Repository workflows pin actions to full commit SHAs; Dependabot checks GitHub Actions weekly and changes require review. |
@@ -51,4 +52,4 @@
 
 ## Residual risks and scope
 
-The scanner is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to execute. Compose validation covers only documented structural fields and local relative path existence; Docker Engine, interpolation, and multi-file merge validation remain outside scope. Python probes intentionally execute the installed interpreter selected through PATH. Very large metadata files are not size-limited yet. CLI output includes the selected scan root, and reports include environment-variable names where needed; users should review logs before sharing them publicly.
+The scanner is not a malware scanner, dependency vulnerability scanner, secret scanner, sandbox, or proof that a repository is safe to execute. Compose validation covers only documented structural fields and local relative path existence; Docker Engine, interpolation, and multi-file merge validation remain outside scope. Python probes intentionally execute the installed interpreter selected through PATH. Supported content files above the 1 MiB cap are skipped; users with unusually large generated metadata must inspect it with ecosystem tooling. CLI output includes the selected scan root, and reports include environment-variable names where needed; users should review logs before sharing them publicly.

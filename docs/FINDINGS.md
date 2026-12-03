@@ -32,4 +32,5 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 | `COMPOSE_ENV_FILE_MISSING` | error | Recognized Compose YAML file | A required relative `env_file` reference does not point to an existing regular file inside the workspace; create it or correct the reference. File contents are never read. |
 | `COMPOSE_BIND_PATH_MISSING` | warning | Recognized Compose YAML file | A relative bind source does not currently exist inside the workspace; create it or correct the reference. Compose may create some short-syntax bind sources automatically. |
 | `COMPOSE_YAML_INVALID` | error | Recognized Compose YAML file | YAML parsing failed; correct the syntax. Parser snippets are omitted from reports. |
+| `SCAN_METADATA_TOO_LARGE` | warning | A supported root-level metadata file | File exceeds the 1 MiB read limit and is skipped; reduce or split it, then rerun the scan. The warning includes no file contents. |
 | `NO_SUPPORTED_PROJECT_FOUND` | info | Selected scan root | No recognized root-level configuration was found; select the project root or add a supported manifest. |

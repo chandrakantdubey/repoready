@@ -82,8 +82,8 @@ function parseNameList(environment: Record<string, unknown>, key: string): Map<s
   return names;
 }
 
-export async function readRepoReadyConfig(root: string): Promise<RepoReadyConfigResult> {
-  const text = await readRegularTextFile(root, ".repoready.toml");
+export async function readRepoReadyConfig(root: string, onTooLarge?: () => void): Promise<RepoReadyConfigResult> {
+  const text = await readRegularTextFile(root, ".repoready.toml", onTooLarge);
   if (text === undefined) return { present: false, policy: emptyPolicy(), suppressions: [] };
 
   let parsed: unknown;

@@ -2,7 +2,13 @@ import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import path from "node:path";
 
-export async function readRegularTextFile(root: string, relativePath: string): Promise<string | undefined> {
+export const MAX_METADATA_FILE_BYTES = 1_048_576;
+
+export async function readRegularTextFile(
+  root: string,
+  relativePath: string,
+  onTooLarge?: () => void,
+): Promise<string | undefined> {
   const absolutePath = path.resolve(root, relativePath);
   const rootPrefix = `${path.resolve(root)}${path.sep}`;
   if (absolutePath !== path.resolve(root) && !absolutePath.startsWith(rootPrefix)) return undefined;
@@ -17,7 +23,23 @@ export async function readRegularTextFile(root: string, relativePath: string): P
     handle = await open(absolutePath, constants.O_RDONLY | noFollow | nonBlocking);
     const openedInfo = await handle.stat();
     if (!openedInfo.isFile() || openedInfo.dev !== linkInfo.dev || openedInfo.ino !== linkInfo.ino) return undefined;
-    return await handle.readFile("utf8");
+    if (openedInfo.size > MAX_METADATA_FILE_BYTES) {
+      onTooLarge?.();
+      return undefined;
+    }
+
+    const buffer = Buffer.alloc(MAX_METADATA_FILE_BYTES + 1);
+    let totalBytes = 0;
+    while (totalBytes < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, totalBytes, buffer.length - totalBytes, totalBytes);
+      if (bytesRead === 0) break;
+      totalBytes += bytesRead;
+    }
+    if (totalBytes > MAX_METADATA_FILE_BYTES) {
+      onTooLarge?.();
+      return undefined;
+    }
+    return buffer.subarray(0, totalBytes).toString("utf8");
   } catch {
     return undefined;
   } finally {

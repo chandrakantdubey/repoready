@@ -64,6 +64,7 @@ RepoReady will say when it cannot evaluate a range or configuration. It does not
 ## Privacy and safety
 
 - `.env` files are never opened. `.env.example` is used only to extract variable names; values are discarded and never displayed.
+- Supported metadata content reads are capped at 1 MiB; larger files are skipped with a value-free warning.
 - Default scans do not install, execute, or modify project code or configuration.
 - Docker Compose files are parsed as YAML and selected relative paths are checked with file metadata only; no referenced file contents are read, no Docker command is run, and no container is started.
 - Local scans do not require a network connection after installation.

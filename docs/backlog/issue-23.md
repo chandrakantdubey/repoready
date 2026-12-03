@@ -22,8 +22,8 @@ Known metadata reads now reject symlinks and verify the opened file identity; PO
 
 All workflow actions are pinned to official commit SHAs, checkout credentials are not persisted, scan permissions remain read-only, and Dependabot tracks action updates weekly.
 
-Residual: metadata file size limits are not enforced yet, and Python commands resolved through PATH remain external programs.
+The metadata file-size follow-up is tracked in [issue #29](https://github.com/chandrakantdubey/repoready/issues/29). Python commands resolved through PATH remain external programs by design.
 
 Verification: 37 test cases and typecheck pass in the nine-job Linux/macOS/Windows × Node 22/24/26 matrix for commit [`2d228af`](https://github.com/chandrakantdubey/repoready/commit/2d228af) ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/46864891636)).
 
-Disposition: acceptance criteria are complete. Metadata file-size limits remain a separate hardening follow-up; Python executables resolved through PATH remain external programs by design.
+Disposition: acceptance criteria are complete. Bounded metadata reads are delivered separately; Python executables resolved through PATH remain external programs by design.

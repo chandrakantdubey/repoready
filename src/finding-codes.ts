@@ -28,6 +28,7 @@ export const FINDING_SEVERITY_BY_CODE = {
   COMPOSE_ENV_FILE_MISSING: "error",
   COMPOSE_BIND_PATH_MISSING: "warning",
   COMPOSE_YAML_INVALID: "error",
+  SCAN_METADATA_TOO_LARGE: "warning",
   NO_SUPPORTED_PROJECT_FOUND: "info",
   FINDING_SUPPRESSION_APPLIED: "info",
 } as const satisfies Record<string, Severity>;

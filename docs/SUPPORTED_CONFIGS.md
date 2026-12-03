@@ -2,6 +2,8 @@
 
 RepoReady reads a short allowlist of files from the selected project root. It does not recurse through subdirectories. A known configuration file that is itself a symlink is ignored. Unsupported files are left untouched and are not treated as errors.
 
+Every supported metadata file whose contents RepoReady reads is capped at 1,048,576 bytes. A larger file is skipped and produces `SCAN_METADATA_TOO_LARGE`; the scanner reads at most one byte beyond the cap to detect a file that grows after its initial size check. Files checked only for presence are inspected with filesystem metadata and are not read.
+
 The optional [`.repoready.toml` version 1 or 2 policy](CONFIGURATION.md) can mark environment names required, optional, or ignored. Version 2 also supports exact code-and-file suppressions for warning and informational findings.
 
 ## Node.js

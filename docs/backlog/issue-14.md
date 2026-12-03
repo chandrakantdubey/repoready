@@ -13,3 +13,5 @@ RepoReady inspects local project metadata and may run in CI, so it must preserve
 - Review GitHub workflows for token scope, untrusted pull request behavior, and dependency pinning.
 - Review future MCP tools for workspace restriction and side effects.
 - Update the threat model with new boundaries and residual risks.
+
+The remaining bounded-read gap was tracked separately in [issue #29](https://github.com/chandrakantdubey/repoready/issues/29).

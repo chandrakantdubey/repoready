@@ -8,7 +8,7 @@ import Ajv from "ajv";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parse as parseYaml } from "yaml";
-import { inspectWorkspacePath } from "../dist/files.js";
+import { inspectWorkspacePath, MAX_METADATA_FILE_BYTES } from "../dist/files.js";
 import { FINDING_SEVERITY_BY_CODE, isSuppressibleFindingCode } from "../dist/finding-codes.js";
 import { renderMarkdown, renderText, writeGitHubReport } from "../dist/reporters.js";
 import { evaluatePythonRequirement, scanWorkspace } from "../dist/scan.js";
@@ -660,6 +660,53 @@ test("reports missing environment names without exposing template or local value
   assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_NAME_MISSING"));
   assert.equal(report.includes("template-value-never-report"), false);
   assert.equal(report.includes("local-secret-never-read"), false);
+});
+
+test("bounds supported metadata reads and reports oversized files without echoing contents", async () => {
+  const exactPrefix = '{"name":"within-limit"}';
+  const exactRoot = await makeWorkspace({
+    "package.json": exactPrefix + " ".repeat(MAX_METADATA_FILE_BYTES - Buffer.byteLength(exactPrefix)),
+  });
+  const exactResult = await scanWorkspace({ root: exactRoot, environmentNames: [] });
+  assert.equal(exactResult.findings.some((item) => item.code === "SCAN_METADATA_TOO_LARGE"), false);
+
+  const oversized = (prefix) => prefix + "x".repeat(MAX_METADATA_FILE_BYTES + 1 - Buffer.byteLength(prefix));
+  const root = await makeWorkspace({
+    ".repoready.toml": oversized("# PRIVATE_OVERSIZED_CONTENT\n"),
+    "package.json": oversized('{"name":"PRIVATE_OVERSIZED_CONTENT"} '),
+    ".nvmrc": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
+    ".node-version": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
+    ".python-version": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
+    "pyproject.toml": oversized('[project]\nname = "PRIVATE_OVERSIZED_CONTENT"\n'),
+    "requirements.txt": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
+    ".env.example": oversized("PRIVATE_OVERSIZED_SECRET=PRIVATE_OVERSIZED_CONTENT\n"),
+    "compose.yaml": oversized("services:\n  web:\n    image: PRIVATE_OVERSIZED_CONTENT\n# "),
+    "compose.yml": oversized("services:\n  web:\n    image: PRIVATE_OVERSIZED_CONTENT\n# "),
+    "docker-compose.yaml": oversized("services:\n  web:\n    image: PRIVATE_OVERSIZED_CONTENT\n# "),
+    "docker-compose.yml": oversized("services:\n  web:\n    image: PRIVATE_OVERSIZED_CONTENT\n# "),
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const largeFindings = result.findings.filter((item) => item.code === "SCAN_METADATA_TOO_LARGE");
+  assert.equal(largeFindings.length, 12);
+  assert.deepEqual(largeFindings.map((item) => item.file), [
+    ".env.example",
+    ".node-version",
+    ".nvmrc",
+    ".python-version",
+    ".repoready.toml",
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+    "package.json",
+    "pyproject.toml",
+    "requirements.txt",
+  ]);
+  assert.ok(largeFindings.every((item) => item.severity === "warning" && item.detail.includes(String(MAX_METADATA_FILE_BYTES))));
+  const reports = [JSON.stringify(result), renderText(result), renderMarkdown(result)];
+  for (const report of reports) assert.equal(report.includes("PRIVATE_OVERSIZED_CONTENT"), false);
+  assert.equal(JSON.stringify(result).includes("PRIVATE_OVERSIZED_SECRET"), false);
+  assert.equal(result.findings.some((item) => item.code === "NO_SUPPORTED_PROJECT_FOUND"), false);
 });
 
 test("parses Compose files without running containers and suppresses parser snippets", async () => {
