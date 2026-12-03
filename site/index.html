@@ -62,25 +62,31 @@
             <p class="lead">Find why a project will not run on your machine. RepoReady checks the setup you already have, points to the mismatch, and shows a safer next step.</p>
             <div class="actions">
               <a class="button" href="https://github.com/chandrakantdubey/repoready">Explore the project</a>
-              <a class="secondary" href="#how">See how it works ↓</a>
+              <a class="secondary" href="https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md">Run the demo walkthrough ↗</a>
+              <a class="secondary" href="demo-report.json">Open sample JSON ↗</a>
             </div>
           </div>
           <div class="terminal" aria-label="Example RepoReady terminal report">
-            <div class="terminal-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span style="margin-left:8px">repoready scan</span></div>
-            <pre><span class="dim">$</span> repoready scan
-RepoReady scan: ./sample-app
-Detected: Node.js, Python, Docker Compose
-Findings: 0 error(s), 2 warning(s), 1 info
+            <div class="terminal-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span style="margin-left:8px">repoready scan examples/demo-workspace</span></div>
+            <pre><span class="dim">$</span> node dist/cli.js scan --root examples/demo-workspace
+RepoReady scan: examples/demo-workspace
+Detected: Docker Compose, Environment template, Node.js
+Findings: 1 error(s), 5 warning(s), 2 info
+
+<span class="warn">[ERROR] COMPOSE_ENV_FILE_MISSING</span>
+  At: compose.yaml
+  A required local env file is missing; its contents are never read.
+  Next: create the required file or correct the reference.
 
 <span class="warn">[WARNING] NODE_VERSION_MISMATCH</span>
   At: .nvmrc
-  Expected Node 24; current runtime is Node 22.
-  Evidence: .nvmrc: 24; current: 22.23.4
+  Expected Node 24; current runtime is Node 22.23.4.
   Next: switch to the repository's pinned runtime.
 
-<span class="warn">[WARNING] NODE_MULTIPLE_LOCKFILES</span>
-  Found package-lock.json and pnpm-lock.yaml.
-  Next: keep one package manager and remove stale locks.
+<span class="warn">[WARNING] COMPOSE_BIND_PATH_MISSING</span>
+  At: compose.yaml
+  A relative bind source is missing; no files were changed.
+  Next: create the intended path or correct the reference.
 
 <span class="ok">Scan complete. No files changed.</span></pre>
           </div>
@@ -101,11 +107,11 @@ Findings: 0 error(s), 2 warning(s), 1 info
           <div class="grid">
             <article class="card"><h3>Node.js</h3><p>Runtime pins, package manager declarations, and conflicting lockfiles.</p></article>
             <article class="card"><h3>Python</h3><p>PEP 440 project requirements and independent version checks for each available Python command.</p></article>
-            <article class="card"><h3>Local configuration</h3><p>Required, optional, and conditional environment names, exact code-and-file warning suppressions, and Docker Compose structure. Values stay private; containers are never started.</p></article>
+            <article class="card"><h3>Local configuration</h3><p>Required, optional, and conditional environment names, exact code-and-file warning suppressions, and selected Compose service/path checks. Referenced file contents stay private; containers are never started.</p></article>
           </div>
         </section>
         <section>
-          <div class="note"><strong>Use it with Codex and GitHub Actions.</strong> The local read-only MCP server exposes workspace scans and finding details. Read the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/MCP.md">Codex setup guide</a>, <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/GITHUB_ACTIONS.md">Actions workflow guide</a>, and <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/CONFIGURATION.md">configuration and suppression guide</a>. Get the CLI from <a href="https://github.com/chandrakantdubey/repoready/releases">GitHub Releases</a>.</div>
+          <div class="note"><strong>Use it with Codex and GitHub Actions.</strong> The local read-only MCP server exposes workspace scans and finding details. Read the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/MCP.md">Codex setup guide</a>, <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/GITHUB_ACTIONS.md">Actions workflow guide</a>, and <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/CONFIGURATION.md">configuration and suppression guide</a>. Try the <a href="https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md">demo walkthrough</a> or get the CLI from <a href="https://github.com/chandrakantdubey/repoready/releases">GitHub Releases</a>.</div>
         </section>
       </main>
       <footer>RepoReady · MIT licensed · <a href="https://github.com/chandrakantdubey/repoready">Source and roadmap</a></footer>

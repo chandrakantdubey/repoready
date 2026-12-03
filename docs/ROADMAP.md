@@ -11,7 +11,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose structure and selected service-field checks plus relative env_file/bind-source existence checks, without reading referenced contents or starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 40-case regression suite with 20 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, Compose structural/reference diagnostics, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
+- [x] 41-case regression suite with 20 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, Compose structural/reference diagnostics, a schema-valid public demo report, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
 - [x] Expand fixtures for clean repositories, supported mismatches, unsupported syntax, malformed files, missing tools, secret-shaped values, and symlink/path boundaries
 
 ## Integrations

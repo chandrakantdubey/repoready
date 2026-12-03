@@ -1,0 +1,6 @@
+services:
+  web:
+    image: nginx:stable
+    env_file: ./local.env
+    volumes:
+      - ./runtime-data:/usr/share/nginx/html:ro

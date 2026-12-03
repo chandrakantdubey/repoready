@@ -29,6 +29,8 @@ The output includes a finding code, severity, evidence, and a next step. Use JSO
 repoready scan --format json
 ```
 
+For a guided run with intentional Node.js and Compose issues, see the [demo walkthrough](docs/DEMO_WALKTHROUGH.md).
+
 Use `--strict` to return a failing exit code when the scan finds warnings or errors. Without it, only errors fail the command.
 
 ## Current checks

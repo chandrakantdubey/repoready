@@ -758,6 +758,32 @@ test("does not follow symlinked Compose references or inspect paths outside the 
   assert.equal(JSON.stringify(result).includes("PRIVATE_EXTERNAL_VALUE"), false);
 });
 
+test("demo workspace exercises the documented checks and its public sample stays redacted", async () => {
+  const root = path.join(process.cwd(), "examples", "demo-workspace");
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const codes = new Set(result.findings.map((item) => item.code));
+  for (const code of [
+    "NODE_MULTIPLE_LOCKFILES",
+    "NODE_PACKAGE_MANAGER_MISMATCH",
+    "COMPOSE_ENV_FILE_MISSING",
+    "COMPOSE_BIND_PATH_MISSING",
+    "COMPOSE_CONFIG_PARSED",
+  ]) assert.ok(codes.has(code), `demo workspace is missing ${code}`);
+  assert.equal(JSON.stringify(result).includes("demo-only-value-not-a-secret"), false);
+
+  const sample = JSON.parse(await readFile(path.join(process.cwd(), "site", "demo-report.json"), "utf8"));
+  const packageManifest = JSON.parse(await readFile(path.join(process.cwd(), "package.json"), "utf8"));
+  const schema = JSON.parse(await readFile(path.join(process.cwd(), "schemas", "scan-result.v1.schema.json"), "utf8"));
+  const validateSample = new Ajv({ allErrors: true }).compile(schema);
+  assert.ok(sample.findings.some((item) => item.code === "COMPOSE_ENV_FILE_MISSING"));
+  assert.ok(sample.findings.some((item) => item.code === "COMPOSE_BIND_PATH_MISSING"));
+  assert.equal(JSON.stringify(sample).includes("demo-only-value-not-a-secret"), false);
+  assert.equal(Object.values(sample.summary).reduce((total, count) => total + count, 0), sample.findings.length);
+  assert.equal(validateSample(sample), true, new Ajv().errorsText(validateSample.errors));
+  assert.ok(packageManifest.files.includes("docs/DEMO_WALKTHROUGH.md"));
+  assert.ok(packageManifest.files.includes("examples/demo-workspace"));
+});
+
 test("does not execute package scripts while scanning", async () => {
   const marker = path.join(os.tmpdir(), `repoready-script-${process.pid}-${Date.now()}`);
   const root = await makeWorkspace({
