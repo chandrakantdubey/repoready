@@ -16,4 +16,4 @@ Projects using asdf or mise can declare several runtimes in one shared `.tool-ve
 
 ## Status
 
-Implementation, documentation, typecheck, and the Python-enabled 44-case local suite are complete. Cross-platform CI and the 0.5.0 public release remain pending.
+Complete and closed: implementation, documentation, typecheck, and the Python-enabled 44-case local suite passed; all nine cross-platform CI jobs passed; GitHub release 0.5.0 and its SHA-256 sidecar were downloaded and verified; a clean install and demo scan confirmed the line-aware `.tool-versions` finding. [CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47053557234), [release](https://github.com/chandrakantdubey/repoready/releases/tag/0.5.0).

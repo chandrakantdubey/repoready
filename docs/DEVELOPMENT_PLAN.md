@@ -1,6 +1,6 @@
 # RepoReady: Development and Deployment Plan
 
-**Status:** Active project plan
+**Status:** RepoReady 0.5.0 is shipped; evidence is submission-ready and the official form remains unsubmitted.
 **Product name:** RepoReady
 **GitHub repository:** `chandrakantdubey/repoready`
 **npm package:** `repoready-env-check` (not published as of 2026-12-02; npm registry returned 404)
@@ -14,18 +14,18 @@
 
 - Public repository created and pushed: <https://github.com/chandrakantdubey/repoready>.
 - GitHub Pages site deployed: <https://chandrakantdubey.github.io/repoready/>.
-- Runnable CLI release 0.4.0 is published from [commit `533d363`](https://github.com/chandrakantdubey/repoready/commit/533d363) as a GitHub tarball. Its [SHA-256 sidecar](https://github.com/chandrakantdubey/repoready/releases/download/0.4.0/repoready-env-check-0.4.0.tgz.sha256), clean public install, demo scan, and MCP tools were verified. npm registry publishing remains separate because trusted-publisher setup is not configured yet.
+- The initial runnable CLI release 0.4.0 was published from [commit `533d363`](https://github.com/chandrakantdubey/repoready/commit/533d363); its verification is historical. The current [0.5.0 GitHub tarball release](https://github.com/chandrakantdubey/repoready/releases/tag/0.5.0) includes `.tool-versions` support and a portable [SHA-256 sidecar](https://github.com/chandrakantdubey/repoready/releases/download/0.5.0/repoready-env-check-0.5.0.tgz.sha256), which were downloaded and verified. A clean-prefix install reported version 0.5.0 and the demo scan found the Node pin at line 1. npm registry publishing remains optional because trusted-publisher setup is not configured.
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite now has 44 cases across 23 checked-in synthetic repository fixtures, including asdf/mise runtime pins, aliases, fallback versions, conflicts, line evidence, bounded reads, redaction, Compose references, schema, symlinks, and workspace boundaries. `npm run typecheck` passed; the Python-enabled local suite passed 43 tests with one expected Windows-only skip. The 0.5.0 cross-platform matrix is pending.
+- Automated test suite has 44 cases across 23 checked-in synthetic repository fixtures, including asdf/mise runtime pins, aliases, fallback versions, conflicts, line evidence, bounded reads, redaction, Compose references, schema, symlinks, and workspace boundaries. `npm run typecheck` passed; the Python-enabled local suite passed 43 tests with one expected Windows-only skip; [all nine 0.5.0 CI jobs passed](https://github.com/chandrakantdubey/repoready/actions/runs/47053557234).
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
-- The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The site now links directly to release 0.4.0 and explains the metadata-read cap; [Pages run `47049383391`](https://github.com/chandrakantdubey/repoready/actions/runs/47049383391) passed without the Node 20 deprecation notice, and the page returned HTTP 200.
+- The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The site links to release 0.5.0 and explains the metadata-read cap; the [0.5.0 Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/47053557204) succeeded and the page returned HTTP 200.
 - Updated the Pages deployment workflow to immutable Node 24-compatible releases: [configure-pages v6](https://github.com/actions/configure-pages/releases/tag/v6.0.0), [upload-pages-artifact v5](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0), and [deploy-pages v5](https://github.com/actions/deploy-pages/releases/tag/v5.0.0).
 
-## Current build task
+## Latest completed build milestone
 
-- [Issue #30](https://github.com/chandrakantdubey/repoready/issues/30) adds static support for numeric Node.js and Python pins in `.tool-versions`, the shared file read by asdf and mise. The implementation reads the file once under the existing 1 MiB cap, uses the first declared request for each supported runtime, and reports source lines. Aliases and selectors remain informational. Local typecheck and regression tests passed; the cross-platform matrix and public release are pending.
+- [Issue #30](https://github.com/chandrakantdubey/repoready/issues/30) added static support for numeric Node.js and Python pins in `.tool-versions`, the shared file read by asdf and mise. It reads the file once under the 1 MiB cap, uses the first declared request for each supported runtime, and reports source lines. Aliases and selectors remain informational. Local typecheck, Python-enabled regression suite, all nine CI jobs, the public 0.5.0 release checksum, clean installation, demo scan, and Pages deployment passed.
 
 ## 1. Product decision
 

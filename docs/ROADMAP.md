@@ -2,7 +2,7 @@
 
 This is a dependency-ordered roadmap, not a calendar schedule. We will move to the next phase when its exit criteria are met.
 
-## Foundation — in progress
+## Foundation — complete for the current submission scope
 
 - [x] Public product plan and safety boundaries
 - [x] CLI foundation and shared finding model
@@ -27,8 +27,8 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Required, optional, conditional, and ignored environment-variable policy in versioned TOML
 - [x] Publish 0.2.0 with a checksummed GitHub tarball and verify the public CLI and MCP install
 - [x] Version 2 exact finding suppressions, v1 migration path, and packaged v2 example
-- [ ] Broader and explicit file-format support
-- [x] Add numeric Node.js and Python pin support for the shared `.tool-versions` format used by asdf and mise; cross-platform CI remains the release gate
+- [ ] Extend file-format support beyond the explicit subset documented for the current submission release (future product work)
+- [x] Add numeric Node.js and Python pin support for the shared `.tool-versions` format used by asdf and mise; all nine cross-platform CI jobs passed
 - [x] Narrowly scoped finding suppressions
 - [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix
 - [x] Privacy, file-path, process-probe, bounded metadata-read, and workflow supply-chain hardening; full-SHA action pins and secret-redaction coverage verified in the nine-job matrix
@@ -40,9 +40,10 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Publish and smoke-test GitHub CLI release 0.2.0
 - [x] Publish and smoke-test GitHub CLI release 0.3.0
 - [x] Publish and verify synchronized GitHub CLI release 0.4.0
-- [ ] Publish and verify synchronized GitHub CLI release 0.5.0 with `.tool-versions` support
+- [x] Publish and verify synchronized GitHub CLI release 0.5.0 with `.tool-versions` support and SHA-256 sidecar
 - [x] Publish the documentation/demo site
-- [ ] Complete the Build with Codex Evidence Pack and submission
+- [x] Prepare the Build with Codex Evidence Pack and non-personal form fields
+- [ ] Participant enters personal identity fields and submits the official form
 
 ## Optional post-submission distribution
 
