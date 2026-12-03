@@ -9,19 +9,19 @@ Finding codes are stable identifiers for automation. Existing codes keep their m
 | `NODE_PACKAGE_JSON_INVALID` | error | `package.json` | JSON parsing failed; correct the syntax. |
 | `NODE_MULTIPLE_LOCKFILES` | warning | Known root-level lockfiles | Multiple package-manager lockfiles are present; keep the intended manager’s lockfile. |
 | `NODE_PACKAGE_MANAGER_MISMATCH` | warning | `package.json`, detected lockfile | Declared manager differs from the first recognized lockfile; align the declaration and lockfile. |
-| `NODE_PIN_NOT_EXACT` | info | `.nvmrc` or `.node-version` | Pin is an alias/range RepoReady cannot compare; use a fixed version if exact checking is desired. |
+| `NODE_PIN_NOT_EXACT` | info | `.nvmrc`, `.node-version`, or `.tool-versions` | Pin is missing or uses an alias/range RepoReady cannot compare; use a fixed version if exact checking is desired. |
 | `NODE_ENGINE_RANGE_INVALID` | error | `package.json` | `engines.node` is not a valid npm semver range; correct it. |
 | `NODE_ENGINE_RANGE_MISMATCH` | warning | `package.json`, current Node.js runtime | Current Node.js is outside `engines.node`; activate a supported runtime. |
-| `NODE_PINS_CONFLICT` | warning | `.nvmrc`, `.node-version` | Exact version pins disagree; align the declarations. |
+| `NODE_PINS_CONFLICT` | warning | `.nvmrc`, `.node-version`, or `.tool-versions` | Version requirements are incompatible at the precision both pins specify; align the declarations. |
 | `NODE_VERSION_MISMATCH` | warning | Node version pin, current Node.js runtime | Current Node.js does not match an exact pin; switch to the declared version. |
-| `PYTHON_PIN_NOT_EXACT` | info | `.python-version` | Pin is not a numeric version RepoReady compares; use a fixed version for exact checking. |
+| `PYTHON_PIN_NOT_EXACT` | info | `.python-version` or `.tool-versions` | Pin is missing or not a numeric version RepoReady compares; use a fixed version for exact checking. |
 | `PYTHON_PYPROJECT_INVALID` | error | `pyproject.toml` | TOML parsing failed; correct the syntax. |
 | `PYTHON_REQUIREMENT_NOT_EVALUATED` | info | `pyproject.toml` | `requires-python` syntax is unsupported or invalid; review it with Python packaging tools. |
-| `PYTHON_METADATA_CONFLICT` | warning | `.python-version`, `pyproject.toml` | Exact pin conflicts with `requires-python`; align them. |
+| `PYTHON_METADATA_CONFLICT` | warning | `.python-version`, `.tool-versions`, `pyproject.toml` | Version requirements conflict at their shared precision or with `requires-python`; align them. |
 | `PYTHON_NOT_FOUND` | warning | Python metadata and fixed interpreter probes | No supported Python command was found; install or activate an appropriate interpreter. |
 | `PYTHON_INTERPRETERS_DETECTED` | info | Fixed Python interpreter probes | One or more interpreter commands returned versions; choose the command used by the project. |
 | `PYTHON_INTERPRETERS_DIFFER` | info | Fixed Python interpreter probes | Available Python commands select different versions; choose the project’s interpreter explicitly. |
-| `PYTHON_VERSION_MISMATCH` | warning | `.python-version`, interpreter probe | A Python command differs from the exact pin; use a matching command. |
+| `PYTHON_VERSION_MISMATCH` | warning | `.python-version` or `.tool-versions`, interpreter probe | A Python command differs from the exact pin; use a matching command. |
 | `PYTHON_REQUIREMENT_MISMATCH` | warning | `pyproject.toml`, interpreter probe | A Python command is outside `requires-python`; use a supported interpreter. |
 | `ENVIRONMENT_VARIABLE_NAME_MISSING` | info | `.env.example` or `.repoready.toml`, process variable names | An optional or conditional name is absent from the current process environment; set it only if needed for the task. |
 | `ENVIRONMENT_VARIABLE_REQUIRED` | error | `.repoready.toml`, process variable names | A name marked required is absent; provide it through the appropriate local or CI environment. |

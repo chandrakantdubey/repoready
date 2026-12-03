@@ -28,6 +28,7 @@
 - File readers resolve fixed metadata names under the selected root and reject paths outside it.
 - Before reading, the scanner checks that a known metadata path is a regular file and not a symlink. On POSIX it opens with no-follow and nonblocking flags; on all platforms it compares the opened file identity with the earlier file status before reading. This prevents a symlink swap from redirecting the read.
 - Content reads are capped at 1,048,576 bytes, including a one-byte-over-limit probe if the file grows after its initial size check. Larger supported metadata files are skipped with `SCAN_METADATA_TOO_LARGE`; the finding does not include file contents.
+- `.tool-versions` is read once as bounded data. Findings include only numeric runtime requests that can be compared; aliases and selectors receive fixed informational guidance, and other tool entries are ignored.
 - Lockfile detection uses lstat only and never reads lockfile contents.
 - Compose reference checks use lstat on relative path components only. They reject symlinks, paths outside the selected workspace, and unresolved/absolute references; referenced env files and bind-source contents are never opened.
 - Python probes try only py -3, python, and python3 on Windows, or python3 and python elsewhere. They pass only PATH and the Windows command-resolution variables, time out after two seconds, and accept at most 1 KiB of command output.

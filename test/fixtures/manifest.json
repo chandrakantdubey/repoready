@@ -322,5 +322,67 @@
     ],
     "cli": { "default": 1, "strict": 1 },
     "forbiddenText": ["PRIVATE_CONFIG_FRAGMENT"]
+  },
+  "node-tool-versions": {
+    "expected": [
+      {
+        "code": "NODE_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".tool-versions",
+        "line": 3,
+        "detailIncludes": "expects 20.11.1",
+        "recommendationIncludes": "Switch to the repository’s declared Node.js version"
+      }
+    ],
+    "forbiddenText": ["PRIVATE_TOOL_COMMENT", "22.0.0"],
+    "cli": { "default": 0, "strict": 1 }
+  },
+  "node-tool-versions-alias": {
+    "expected": [
+      {
+        "code": "NODE_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".tool-versions",
+        "line": 2,
+        "recommendationIncludes": "Keep using your version manager"
+      },
+      {
+        "code": "NODE_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".tool-versions",
+        "line": 3,
+        "recommendationIncludes": "Keep using your version manager"
+      },
+      {
+        "code": "PYTHON_PIN_NOT_EXACT",
+        "severity": "info",
+        "file": ".tool-versions",
+        "line": 5,
+        "recommendationIncludes": "Use an exact version for direct comparison"
+      }
+    ],
+    "forbiddenText": ["PRIVATE_TOOL_COMMENT"],
+    "cli": { "default": 0, "strict": 0 }
+  },
+  "python-tool-versions": {
+    "requiresPython": true,
+    "allowAdditionalCodes": ["PYTHON_INTERPRETERS_DIFFER"],
+    "expected": [
+      {
+        "code": "PYTHON_INTERPRETERS_DETECTED",
+        "severity": "info",
+        "file": null,
+        "recommendationIncludes": "Use the interpreter command that matches the project"
+      },
+      {
+        "code": "PYTHON_VERSION_MISMATCH",
+        "severity": "warning",
+        "file": ".tool-versions",
+        "line": 2,
+        "detailIncludes": "expects 3.11.8",
+        "recommendationIncludes": "Use a Python command that resolves to the pinned version"
+      }
+    ],
+    "cli": { "default": 0, "strict": 1 }
   }
 }

@@ -6,6 +6,8 @@ Every supported metadata file whose contents RepoReady reads is capped at 1,048,
 
 The optional [`.repoready.toml` version 1 or 2 policy](CONFIGURATION.md) can mark environment names required, optional, or ignored. Version 2 also supports exact code-and-file suppressions for warning and informational findings.
 
+The root `.tool-versions` file is read once and inspected only for `node`, `nodejs`, and `python` entries. For each tool name, RepoReady uses its first matching line and compares the first version request on that line; additional versions on that line are fallback requests and are not compared. `node` and `nodejs` are handled as separate declarations and can produce a conflict if their requirements disagree. Numeric major, major/minor, and major/minor/patch requests can be compared. Missing versions, aliases such as `latest`, selectors, and backend-specific requests are reported as informational and not evaluated. Comments are supported. Other tool entries are ignored. RepoReady does not run asdf, mise, or any other version manager.
+
 ## Node.js
 
 | File | What RepoReady reads | Current limits |
@@ -13,6 +15,7 @@ The optional [`.repoready.toml` version 1 or 2 policy](CONFIGURATION.md) can mar
 | `.repoready.toml` | Version 1/2 environment lists; version 2 exact finding suppressions | Unknown keys are rejected. Suppressions require a known warning/info code, one root-level file, and a reason. See [configuration policy](CONFIGURATION.md). |
 | `package.json` | JSON `engines.node` semver range and `packageManager` name | JSONC is not accepted. Only the manager name is compared; lockfile contents are not parsed. A manager without a recognized lockfile mapping may be reported as a mismatch. |
 | `.nvmrc`, `.node-version` | First line as a numeric version, optionally prefixed with `v` | Major, major/minor, and major/minor/patch pins are compared. Moving aliases such as `node` and `lts/*` are reported as not evaluated. |
+| `.tool-versions` | First `node` and first `nodejs` entry, if present | Only the first version request for each tool name is compared; see the supported subset above. |
 | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb` | Presence of known root-level lockfiles | Contents and lockfile versions are not validated. Multiple files and a declared-manager mismatch are reported. |
 
 The runtime being checked is the Node.js process running RepoReady.
@@ -22,6 +25,7 @@ The runtime being checked is the Node.js process running RepoReady.
 | File | What RepoReady reads | Current limits |
 |---|---|---|
 | `.python-version` | First line as a numeric version, optionally prefixed with `v` | Major, major/minor, and major/minor/patch pins are compared. Aliases and ranges are reported as not evaluated. |
+| `.tool-versions` | First `python` entry | Only the first version request is compared; see the supported subset above. |
 | `pyproject.toml` | String value `[project].requires-python` as a PEP 440 specifier set | Other metadata tables, `setup.py`, and `setup.cfg` are not used for runtime requirements. Unsupported or invalid specifiers are reported as not evaluated. |
 | `requirements.txt` | Presence only, to recognize a Python project | Dependency contents and Python version requirements are not parsed. |
 

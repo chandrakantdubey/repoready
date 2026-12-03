@@ -9,7 +9,7 @@ CLI command or MCP tool
      │
      ▼
 scanWorkspace(root)
-     ├── known-file readers (root-bounded, regular files only)
+     ├── known-file readers (root-bounded, regular files only; `.tool-versions` is read once)
      ├── Node.js checks
      ├── Python checks
      ├── versioned RepoReady configuration (.repoready.toml)
@@ -31,6 +31,7 @@ scanWorkspace(root)
 - File access is explicit. The scanner does not recurse through the repository.
 - External probes are fixed commands with a timeout and a reduced environment.
 - Python version evidence names the command that produced it; the scanner does not infer which interpreter the project will invoke.
+- `.tool-versions` is parsed as data only; RepoReady never starts asdf, mise, or another tool manager.
 - Unsupported version syntax is reported as unevaluated, not incorrectly classified as a mismatch.
 - Invalid RepoReady policy is an explicit error; the scanner continues with default conditional environment-name behavior and does not apply partial policy.
 

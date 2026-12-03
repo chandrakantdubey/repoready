@@ -1,0 +1,3 @@
+# Private-looking values in comments are never reported: PRIVATE_TOOL_COMMENT
+ruby latest
+nodejs 20.11.1 22.0.0 # fallback must not be compared or echoed

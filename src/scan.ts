@@ -22,6 +22,26 @@ interface VersionParts {
   raw: string;
 }
 
+interface ToolVersionPin {
+  version?: string;
+  line: number;
+}
+
+function parseToolVersionPins(text: string, supportedTools: ReadonlySet<string>): ToolVersionPin[] {
+  const pins: ToolVersionPin[] = [];
+  const seenTools = new Set<string>();
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const content = (lines[index] ?? "").split("#", 1)[0]?.trim() ?? "";
+    if (!content) continue;
+    const [tool, version] = content.split(/\s+/);
+    if (!tool || !supportedTools.has(tool) || seenTools.has(tool)) continue;
+    seenTools.add(tool);
+    pins.push({ ...(version ? { version } : {}), line: index + 1 });
+  }
+  return pins;
+}
+
 function versionParts(value: string): VersionParts | undefined {
   const match = value.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
   if (!match) return undefined;
@@ -40,13 +60,10 @@ function matchesPinnedVersion(actual: string, expected: VersionParts): boolean {
   return expected.patch === undefined || current.patch === expected.patch;
 }
 
-function compareVersions(left: VersionParts, right: VersionParts): number {
-  for (const key of ["major", "minor", "patch"] as const) {
-    const a = left[key] ?? 0;
-    const b = right[key] ?? 0;
-    if (a !== b) return a - b;
-  }
-  return 0;
+function versionPinsConflict(left: VersionParts, right: VersionParts): boolean {
+  return left.major !== right.major ||
+    (left.minor !== undefined && right.minor !== undefined && left.minor !== right.minor) ||
+    (left.patch !== undefined && right.patch !== undefined && left.patch !== right.patch);
 }
 
 export function evaluatePythonRequirement(version: string, requirement: string): boolean | undefined {
@@ -106,13 +123,14 @@ async function detectNodeProject(
   findings: Finding[],
   projects: Set<string>,
   oversizedFiles: Set<string>,
+  toolPins: ToolVersionPin[],
 ): Promise<void> {
   const packageText = await readRegularTextFile(root, "package.json", () => oversizedFiles.add("package.json"));
   const packageManagerFiles = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"];
   const presentLocks: string[] = [];
   for (const file of packageManagerFiles) if (await regularFileExists(root, file)) presentLocks.push(file);
 
-  if (packageText === undefined && presentLocks.length === 0 && !oversizedFiles.has("package.json")) return;
+  if (packageText === undefined && presentLocks.length === 0 && toolPins.length === 0 && !oversizedFiles.has("package.json")) return;
   projects.add("Node.js");
 
   let packageData: { engines?: { node?: unknown }; packageManager?: unknown } = {};
@@ -172,7 +190,7 @@ async function detectNodeProject(
     });
   }
 
-  const nodePins: Array<{ file: string; version: VersionParts }> = [];
+  const nodePins: Array<{ file: string; version: VersionParts; line?: number }> = [];
   for (const file of [".nvmrc", ".node-version"]) {
     const text = await readRegularTextFile(root, file, () => oversizedFiles.add(file));
     if (text === undefined) continue;
@@ -189,6 +207,23 @@ async function detectNodeProject(
         recommendation: "Keep using your version manager; for an exact comparison, use a fixed version or rely on the package.json engine range.",
         file,
         line: 1,
+      });
+    }
+  }
+
+  for (const pin of toolPins) {
+    const parsed = pin.version === undefined ? undefined : versionParts(pin.version);
+    if (parsed) nodePins.push({ file: ".tool-versions", version: parsed, line: pin.line });
+    else {
+      pushFinding(findings, {
+        code: "NODE_PIN_NOT_EXACT",
+        severity: "info",
+        title: "Cannot compare the Node.js version in .tool-versions",
+        detail: "The first entry is missing a version or uses an alias or selector RepoReady does not evaluate.",
+        evidence: `.tool-versions line ${pin.line}: Node.js version request is not an exact numeric version RepoReady can compare.`,
+        recommendation: "Keep using your version manager; for an exact comparison, use a fixed version or rely on the package.json engine range.",
+        file: ".tool-versions",
+        line: pin.line,
       });
     }
   }
@@ -221,13 +256,13 @@ async function detectNodeProject(
 
   if (nodePins.length > 1) {
     const first = nodePins[0];
-    if (first && nodePins.some((pin) => compareVersions(first.version, pin.version) !== 0)) {
+    if (first && nodePins.some((pin) => versionPinsConflict(first.version, pin.version))) {
       pushFinding(findings, {
         code: "NODE_PINS_CONFLICT",
         severity: "warning",
         title: "Node.js version declarations conflict",
-        detail: "The repository declares more than one exact Node.js version.",
-        evidence: nodePins.map((pin) => `${pin.file}: ${pin.version.raw}`).join("; "),
+        detail: "The repository declares incompatible Node.js version requirements.",
+        evidence: nodePins.map((pin) => `${pin.file}${pin.line === undefined ? "" : `:${pin.line}`}: ${pin.version.raw}`).join("; "),
         recommendation: "Choose one version policy and align the runtime pin and package metadata.",
       });
     }
@@ -241,9 +276,10 @@ async function detectNodeProject(
       severity: "warning",
       title: "Installed Node.js does not match the repository pin",
       detail: `This CLI is running on Node.js ${currentNode}; the repository expects ${pin.version.raw}.`,
-      evidence: `${pin.file}: ${pin.version.raw}; current runtime: ${currentNode}`,
+      evidence: `${pin.file}${pin.line === undefined ? "" : `:${pin.line}`}: ${pin.version.raw}; current runtime: ${currentNode}`,
       recommendation: "Switch to the repository’s declared Node.js version, then rerun RepoReady.",
       file: pin.file,
+      ...(pin.line === undefined ? {} : { line: pin.line }),
     });
   }
 }
@@ -291,21 +327,21 @@ async function detectPythonProject(
   findings: Finding[],
   projects: Set<string>,
   oversizedFiles: Set<string>,
+  toolPins: ToolVersionPin[],
 ): Promise<void> {
   const versionText = await readRegularTextFile(root, ".python-version", () => oversizedFiles.add(".python-version"));
   const pyprojectText = await readRegularTextFile(root, "pyproject.toml", () => oversizedFiles.add("pyproject.toml"));
   const requirementsText = await readRegularTextFile(root, "requirements.txt", () => oversizedFiles.add("requirements.txt"));
-  if (versionText === undefined && pyprojectText === undefined && requirementsText === undefined &&
+  if (versionText === undefined && toolPins.length === 0 && pyprojectText === undefined && requirementsText === undefined &&
     ![".python-version", "pyproject.toml", "requirements.txt"].some((file) => oversizedFiles.has(file))) return;
   projects.add("Python");
 
-  let expected: VersionParts | undefined;
-  let sourceFile: string | undefined;
+  const expectedPins: Array<{ file: string; version: VersionParts; line?: number }> = [];
   if (versionText !== undefined) {
     const firstLine = versionText.split(/\r?\n/, 1)[0]?.trim() ?? "";
-    expected = versionParts(firstLine);
-    sourceFile = ".python-version";
-    if (!expected && firstLine) {
+    const expected = versionParts(firstLine);
+    if (expected) expectedPins.push({ file: ".python-version", version: expected, line: 1 });
+    else if (firstLine) {
       pushFinding(findings, {
         code: "PYTHON_PIN_NOT_EXACT",
         severity: "info",
@@ -315,6 +351,23 @@ async function detectPythonProject(
         recommendation: "Use an exact version if the project requires a fixed interpreter, or rely on pyproject.toml’s supported-version range.",
         file: ".python-version",
         line: 1,
+      });
+    }
+  }
+
+  for (const pin of toolPins) {
+    const expected = pin.version === undefined ? undefined : versionParts(pin.version);
+    if (expected) expectedPins.push({ file: ".tool-versions", version: expected, line: pin.line });
+    else {
+      pushFinding(findings, {
+        code: "PYTHON_PIN_NOT_EXACT",
+        severity: "info",
+        title: "Cannot compare the Python version in .tool-versions",
+        detail: "The first entry is missing a version or uses an alias or selector RepoReady does not evaluate.",
+        evidence: `.tool-versions line ${pin.line}: Python version request is not an exact numeric version RepoReady can compare.`,
+        recommendation: "Use an exact version for direct comparison, or rely on pyproject.toml’s supported-version range.",
+        file: ".tool-versions",
+        line: pin.line,
       });
     }
   }
@@ -351,22 +404,28 @@ async function detectPythonProject(
     });
   }
 
-  if (expected && requirement !== undefined && requirementValid !== undefined) {
-    const pinnedVersionAllowed = evaluatePythonRequirement(expected.raw, requirement);
-    if (pinnedVersionAllowed === false) {
-      pushFinding(findings, {
-        code: "PYTHON_METADATA_CONFLICT",
-        severity: "warning",
-        title: "Python version pin conflicts with project metadata",
-        detail: "The numeric Python pin conflicts with the supported-version range declared in pyproject.toml.",
-        evidence: ".python-version and pyproject.toml declare incompatible Python metadata.",
-        recommendation: "Align the exact interpreter pin with the supported Python range.",
-        file: ".python-version",
-      });
-    }
+  const firstPin = expectedPins[0];
+  const conflictingPin = firstPin && expectedPins.find((pin) => versionPinsConflict(firstPin.version, pin.version));
+  const pinOutsideRequirement = requirement !== undefined && requirementValid !== undefined &&
+    expectedPins.some((pin) => evaluatePythonRequirement(pin.version.raw, requirement) === false);
+  if (conflictingPin || pinOutsideRequirement) {
+    pushFinding(findings, {
+      code: "PYTHON_METADATA_CONFLICT",
+      severity: "warning",
+      title: conflictingPin ? "Python version declarations conflict" : "Python version pin conflicts with project metadata",
+      detail: conflictingPin
+        ? "The repository declares incompatible Python version requirements."
+        : "A numeric Python pin conflicts with the supported-version range declared in pyproject.toml.",
+      evidence: [
+        ...expectedPins.map((pin) => `${pin.file}${pin.line === undefined ? "" : `:${pin.line}`}: ${pin.version.raw}`),
+        ...(pinOutsideRequirement ? ["pyproject.toml: requires-python rejects a declared numeric pin"] : []),
+      ].join("; "),
+      recommendation: "Align the exact interpreter pin with the supported Python range and other version declarations.",
+      ...(firstPin ? { file: firstPin.file, ...(firstPin.line === undefined ? {} : { line: firstPin.line }) } : {}),
+    });
   }
 
-  if (!expected && requirement === undefined) return;
+  if (expectedPins.length === 0 && requirement === undefined) return;
 
   const interpreters = probePython();
   if (interpreters.length === 0) {
@@ -377,7 +436,7 @@ async function detectPythonProject(
       detail: "This machine did not expose a Python interpreter through RepoReady’s fixed version probes.",
       evidence: "Python version metadata is present; probes tried: " + (process.platform === "win32" ? "py -3, python, python3" : "python3, python"),
       recommendation: "Install or activate an interpreter supported by the project, then rerun RepoReady.",
-      ...(sourceFile ? { file: sourceFile } : requirement !== undefined ? { file: "pyproject.toml" } : {}),
+      ...(firstPin ? { file: firstPin.file, ...(firstPin.line === undefined ? {} : { line: firstPin.line }) } : requirement !== undefined ? { file: "pyproject.toml" } : {}),
     });
     return;
   }
@@ -404,15 +463,17 @@ async function detectPythonProject(
   }
 
   for (const interpreter of interpreters) {
-    if (expected && !matchesPinnedVersion(interpreter.version, expected)) {
+    for (const pin of expectedPins) {
+      if (matchesPinnedVersion(interpreter.version, pin.version)) continue;
       pushFinding(findings, {
         code: "PYTHON_VERSION_MISMATCH",
         severity: "warning",
         title: "Python command does not match the repository pin",
-        detail: `${interpreter.source} reports Python ${interpreter.version}; the repository expects ${expected.raw}.`,
-        evidence: `${sourceFile}: ${expected.raw}; ${interpreter.source}: Python ${interpreter.version}`,
+        detail: `${interpreter.source} reports Python ${interpreter.version}; the repository expects ${pin.version.raw}.`,
+        evidence: `${pin.file}${pin.line === undefined ? "" : `:${pin.line}`}: ${pin.version.raw}; ${interpreter.source}: Python ${interpreter.version}`,
         recommendation: "Use a Python command that resolves to the pinned version, then rerun RepoReady.",
-        ...(sourceFile ? { file: sourceFile } : {}),
+        file: pin.file,
+        ...(pin.line === undefined ? {} : { line: pin.line }),
       });
     }
 
@@ -706,12 +767,19 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   const oversizedFiles = new Set<string>();
   const environmentNames = new Set(Array.from(options.environmentNames ?? Object.keys(process.env), environmentNameKey));
   const config = await readRepoReadyConfig(root, () => oversizedFiles.add(".repoready.toml"));
+  const toolVersionsText = await readRegularTextFile(root, ".tool-versions", () => oversizedFiles.add(".tool-versions"));
+  const nodeToolPins = toolVersionsText === undefined
+    ? []
+    : parseToolVersionPins(toolVersionsText, new Set(["node", "nodejs"]));
+  const pythonToolPins = toolVersionsText === undefined
+    ? []
+    : parseToolVersionPins(toolVersionsText, new Set(["python"]));
 
   if (config.present || oversizedFiles.has(".repoready.toml")) projects.add("RepoReady configuration");
   if (config.finding) findings.push(config.finding);
 
-  await detectNodeProject(root, findings, projects, oversizedFiles);
-  await detectPythonProject(root, findings, projects, oversizedFiles);
+  await detectNodeProject(root, findings, projects, oversizedFiles, nodeToolPins);
+  await detectPythonProject(root, findings, projects, oversizedFiles, pythonToolPins);
   await detectEnvironmentExample(root, findings, environmentNames, projects, config.policy, oversizedFiles);
   await detectCompose(root, findings, projects, oversizedFiles);
 

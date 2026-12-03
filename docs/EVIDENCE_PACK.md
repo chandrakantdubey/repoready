@@ -8,9 +8,9 @@
 |---|---|---|
 | Public GitHub repository with source and commit history | Complete | [Repository](https://github.com/chandrakantdubey/repoready) |
 | `AGENTS.md` in the repository | Complete | [`AGENTS.md`](../AGENTS.md) |
-| Automated tests | The 42-case suite passes locally (40 pass, two expected platform/CI-only skips); the nine-job Linux/macOS/Windows × Node 22/24/26 matrix passes on the release commit. | [Automated tests](../test/scan.test.js), [42-case CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47048026951) |
+| Automated tests | The 44-case suite passes locally with the Python-specific cases enabled: 43 pass and one expected Windows-only skip. Cross-platform CI for 0.5.0 is pending. | [Automated tests](../test/scan.test.js), latest CI pending |
 | Codex Evidence Pack documenting stages, capabilities, and models | In progress | This file |
-| Live URL or runnable release with clear setup | Live docs, walkthrough, and sample report are public and returned HTTP 200 on 2026-12-03. Release 0.4.0 contains the current source; the public tarball checksum, clean install, CLI scan, and MCP tools were verified. | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [walkthrough](https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md), [sample JSON](https://chandrakantdubey.github.io/repoready/demo-report.json), [RepoReady 0.4.0 release](https://github.com/chandrakantdubey/repoready/releases/tag/0.4.0), [`README.md`](../README.md) |
+| Live URL or runnable release with clear setup | A prior runnable release and live site are public. The synchronized 0.5.0 source, release, checksum, and site deployment are being prepared. | [Docs/demo](https://chandrakantdubey.github.io/repoready/), [walkthrough](https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md), [sample JSON](https://chandrakantdubey.github.io/repoready/demo-report.json), [GitHub Releases](https://github.com/chandrakantdubey/repoready/releases), [`README.md`](../README.md) |
 | No confidential employer code, customer data, or credentials | Complete for current repository | All fixtures use synthetic data; never add real `.env` values or employer source |
 
 ## Official lifecycle stages
@@ -19,14 +19,14 @@ The official form names the stages **Understand, Plan, Build, Test, Review, Docu
 
 | Stage | RepoReady artifact/evidence | Status |
 |---|---|---|
-| Understand | Product hypothesis and a read-only review of three pinned Compose files from [n8n](https://github.com/n8n-io/n8n/blob/4233092c8cbe0d1fe60f5dee25627a28c1f1fbc5/docker/get-n8n-compose.yml), [Immich](https://github.com/immich-app/immich/blob/1bcde409f6148efbc3af0134f201050fcc1ff9cb/docker/docker-compose.yml), and [Outline](https://github.com/outline/outline/blob/731d681c26ff249a1916d540d6e5fe38b52dcbcc/docker-compose.yml) | Partial: recorded image/env-file/volume/interpolation patterns and resulting scope limits. No repositories were executed or scanned; actionable pain and product positioning still need developer validation. |
+| Understand | User-stated frustration: local Node.js/Python versions differ from CI; read-only compatibility review of [asdf](https://asdf-vm.com/guide/introduction.html), [mise](https://mise.jdx.dev/dev-tools/versions.html), and three pinned Compose files from [n8n](https://github.com/n8n-io/n8n/blob/4233092c8cbe0d1fe60f5dee25627a28c1f1fbc5/docker/get-n8n-compose.yml), [Immich](https://github.com/immich-app/immich/blob/1bcde409f6148efbc3af0134f201050fcc1ff9cb/docker/docker-compose.yml), and [Outline](https://github.com/outline/outline/blob/731d681c26ff249a1916d540d6e5fe38b52dcbcc/docker-compose.yml) | The personal problem and initial format compatibility are recorded. Broader frequency and effectiveness still need developer validation. |
 | Plan | Milestone-driven product/deployment plan, threat model, and public issue backlog | Complete for the current scope |
-| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, versioned environment policy and exact suppressions, TOML/Compose parsing and selected local-reference diagnostics, reporters, read-only Codex MCP server, copyable GitHub Actions workflow, and a synthetic acceptance corpus | The synthetic demo workspace, schema-valid sample, and walkthrough are deployed. The sample deliberately uses only placeholder values and absent local paths. |
-| Test | Forty-one Node test-runner cases cover 20 checked-in synthetic repositories, demo output, service/path checks, config migration/suppression, Python discovery, MCP boundaries, GitHub annotations, immutable action refs, JSON Schema v1, and docs/code drift | Local suite: 39 pass and two expected platform/CI-only skips; typecheck/build pass. The [nine-job matrix](https://github.com/chandrakantdubey/repoready/actions/runs/47044620026) passes on commit `3ea7705`. |
-| Review | Manual source/safety review, review of official competition requirements, install smoke test, and CI review | Privacy/path/workflow, Compose path boundaries, and bounded metadata reads were reviewed; local typecheck and the 42-case suite pass, as does the nine-job cross-platform matrix. The public Compose review was static and does not validate user pain. |
-| Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, demo walkthrough, synthetic demo workspace, and this evidence index | The walkthrough and schema-valid sample are public; the updated site links directly to 0.4.0 and describes the 1 MiB cap. [Latest Pages deployment](https://github.com/chandrakantdubey/repoready/actions/runs/47049383391) passed and the page returned HTTP 200. |
-| Ship | Public repository, deployed Pages site, and versioned CLI release with setup instructions and checksum | The [0.4.0 release](https://github.com/chandrakantdubey/repoready/releases/tag/0.4.0) is synchronized with current source; its checksum and clean install were verified. npm trusted publishing remains open. |
-| Automate | GitHub Actions build/typecheck/test, user onboarding example, Pages deployment, Dependabot, and issue bootstrap/sync scripts | Workflows pin actions to full SHAs, disable checkout credential persistence for scan jobs, and keep permissions scoped. The [42-case matrix](https://github.com/chandrakantdubey/repoready/actions/runs/47049383418) and [latest Pages deploy](https://github.com/chandrakantdubey/repoready/actions/runs/47049383391) passed. Pages actions now target Node 24; npm trusted-publisher setup remains open. |
+| Build | TypeScript CLI, Node semver checks, Python PEP 440 checks, asdf/mise `.tool-versions` pins, environment policy, Compose diagnostics, reporters, read-only Codex MCP, GitHub Actions workflow, synthetic corpus | Demo and sample report now show a `.tool-versions` Node mismatch; the 0.5.0 artifact and site update are pending CI. |
+| Test | 44 Node test-runner cases over 23 checked-in synthetic repositories, including version-manager aliases, fallback requests, line evidence, pin conflicts, bounded reads, redaction, MCP boundaries, schema, and docs/code drift | `npm run typecheck` passed; `REPOREADY_CI_PYTHON=1 npm test` passed with 43 pass and one expected Windows-only skip. Cross-platform matrix is pending. |
+| Review | Source/safety review, official competition requirement review, release smoke test, and CI review | Local typecheck/test passed; new source, demo, and docs are in review. Public CI and release smoke test remain pending. |
+| Document | README, `AGENTS.md`, architecture, threat model, roadmap, deployment guide, demo walkthrough, sample workspace, and this evidence index | The 0.5.0 install instructions, demo, support boundaries, personal problem statement, and form-field checklist are being synchronized before publication. |
+| Ship | Public repository, deployed Pages site, and versioned CLI release with setup instructions and checksum | Release 0.5.0 and Pages redeployment are pending cross-platform CI. npm publication is optional for the challenge’s runnable-release requirement and remains a follow-up. |
+| Automate | GitHub Actions build/typecheck/test, onboarding workflow, Pages, Dependabot, issue bootstrap/sync | Existing workflows use pinned actions and scoped permissions. The 0.5.0 nine-job matrix and Pages deployment are pending. |
 
 ## Codex capabilities used
 
@@ -43,6 +43,8 @@ For each meaningful session, record the capabilities used and link the output. E
 - Published 0.4.0 as an unprefixed GitHub release; verified its SHA-256 sidecar, clean global install, CLI version/scan, and MCP entry point. The `v*` npm publishing workflow was not triggered.
 - Updated the live page to link the current release and explain bounded metadata reads; verified the deployed HTML and ran the 42-case docs/code consistency matrix.
 - Replaced Pages action pins that triggered Node 20 deprecation notices with full SHAs for official Node 24 releases; the subsequent deploy succeeded without that notice.
+- Captured the user’s stated problem—local Node.js/Python versions differ from CI—and aligned the demo with `.tool-versions`; local typecheck and the Python-enabled 44-case suite passed while preparing 0.5.0.
+- Started issue #30: researched the official asdf and mise `.tool-versions` format and implemented bounded, static parsing for Node.js/Python requests with source-line evidence. This remains unverified and unreleased; do not count it as a completed competition stage yet.
 - Added an explicit Python 3.12 acceptance probe to every CI OS, asserted source-file paths for both Python metadata formats, and verified the deployed landing page after repairing Pages artifact ordering.
 - npm registry and upstream documentation research to select a PEP 440 parser compatible with the project’s Node.js range.
 - Official MCP TypeScript SDK v2 and Codex configuration research; local client/server stdio integration test.
@@ -88,11 +90,22 @@ For future sessions, record the model and effort label shown by the Codex UI. If
 
 - Public repository: https://github.com/chandrakantdubey/repoready
 - Live docs/demo: https://chandrakantdubey.github.io/repoready/
-- Runnable CLI release: https://github.com/chandrakantdubey/repoready/releases/tag/0.4.0
-- SHA-256 sidecar: https://github.com/chandrakantdubey/repoready/releases/download/0.4.0/repoready-env-check-0.4.0.tgz.sha256
-- SHA-256: `30738446192725165a57dc9671ab82362d1e2ed98bda871fd6255d34e5f85f80`
+- Runnable CLI release: pending 0.5.0 release
+- SHA-256 sidecar: pending 0.5.0 release
 - Current walkthrough: https://github.com/chandrakantdubey/repoready/blob/main/docs/DEMO_WALKTHROUGH.md
 - Current sample report: https://chandrakantdubey.github.io/repoready/demo-report.json
 - npm registry package: not published yet; npm trusted publisher setup remains open.
 - Submission form: https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform
 - Formal window: one month from the workshop date. User-provided workshop date: 2026-11-15; calculated deadline: 2026-12-15.
+
+## Form fields ready to copy
+
+The official form asks for email, name, Codex account email, workshop attendance date, project title, repository, evidence pack, and a live URL or runnable release. Personal identity fields must be entered by the participant in the form.
+
+- Workshop attendance date: November 15, 2026
+- Project title: RepoReady
+- GitHub repository: https://github.com/chandrakantdubey/repoready
+- Codex Evidence Pack: https://github.com/chandrakantdubey/repoready/blob/main/docs/EVIDENCE_PACK.md
+- Live project URL: https://chandrakantdubey.github.io/repoready/
+- Runnable release: add the 0.5.0 release URL after its checksum and clean install are verified.
+- Submission status: not submitted.

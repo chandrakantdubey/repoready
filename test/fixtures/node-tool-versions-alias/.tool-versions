@@ -1,0 +1,5 @@
+# Tool aliases and a missing version should stay informational: PRIVATE_TOOL_COMMENT
+node latest
+nodejs
+java 23
+python latest

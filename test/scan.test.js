@@ -56,6 +56,8 @@ test("checked-in repository fixtures match their findings, redaction, and CLI co
         finding.code === expected.code &&
         finding.severity === expected.severity &&
         (finding.file ?? null) === expected.file &&
+        (expected.line === undefined || finding.line === expected.line) &&
+        (expected.detailIncludes === undefined || finding.detail.includes(expected.detailIncludes)) &&
         finding.recommendation.includes(expected.recommendationIncludes)
       ), fixtureName + " is missing the expected " + expected.code + " finding");
     }
@@ -69,6 +71,8 @@ test("checked-in repository fixtures match their findings, redaction, and CLI co
         expected.code === finding.code &&
         expected.severity === finding.severity &&
         (finding.file ?? null) === expected.file &&
+        (expected.line === undefined || finding.line === expected.line) &&
+        (expected.detailIncludes === undefined || finding.detail.includes(expected.detailIncludes)) &&
         finding.recommendation.includes(expected.recommendationIncludes)
       ), fixtureName + " has incorrect details for " + finding.code);
     }
@@ -132,7 +136,7 @@ test("runs the CLI through the symlink used by global package bins", { skip: pro
 
   const result = spawnSync(binLink, ["--version"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "0.4.0");
+  assert.equal(result.stdout.trim(), "0.5.0");
 });
 
 test("scan results validate against the published JSON schema v1", async () => {
@@ -176,6 +180,7 @@ test("supported configuration guide lists every root-level file the scanner read
     "package.json",
     ".nvmrc",
     ".node-version",
+    ".tool-versions",
     "package-lock.json",
     "npm-shrinkwrap.json",
     "pnpm-lock.yaml",
@@ -327,6 +332,35 @@ test("matches environment variable names case-sensitively on macOS and Linux", {
   const result = await scanWorkspace({ root, environmentNames: ["repoready_case_test"] });
 
   assert.ok(result.findings.some((item) => item.code === "ENVIRONMENT_VARIABLE_REQUIRED"));
+});
+
+test("compatible partial version pins do not produce false conflicts", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "24\n",
+    ".node-version": "24.12.1\n",
+    ".python-version": "3.12\n",
+    ".tool-versions": "nodejs 24.12.1 24.11.0\npython 3.12.4 3.11.8\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+
+  assert.equal(result.findings.some((item) => item.code === "NODE_PINS_CONFLICT"), false);
+  assert.equal(result.findings.some((item) => item.code === "PYTHON_METADATA_CONFLICT"), false);
+});
+
+test("reports incompatible Node and Python pins with the tool-version source line", async () => {
+  const root = await makeWorkspace({
+    ".nvmrc": "20.11.1\n",
+    ".python-version": "3.11.8\n",
+    ".tool-versions": "nodejs 22.4.0\npython 3.12.1\n",
+  });
+  const result = await scanWorkspace({ root, environmentNames: [] });
+  const nodeConflict = result.findings.find((item) => item.code === "NODE_PINS_CONFLICT");
+  const pythonConflict = result.findings.find((item) => item.code === "PYTHON_METADATA_CONFLICT");
+
+  assert.ok(nodeConflict);
+  assert.match(nodeConflict.evidence, /\.tool-versions:1: 22\.4\.0/);
+  assert.ok(pythonConflict);
+  assert.match(pythonConflict.evidence, /\.tool-versions:2: 3\.12\.1/);
 });
 
 test("discovers CI Python and preserves version-source file paths across platforms", { skip: process.env.REPOREADY_CI_PYTHON !== "1" }, async () => {
@@ -676,6 +710,7 @@ test("bounds supported metadata reads and reports oversized files without echoin
     "package.json": oversized('{"name":"PRIVATE_OVERSIZED_CONTENT"} '),
     ".nvmrc": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
     ".node-version": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
+    ".tool-versions": oversized("nodejs 22\nPRIVATE_OVERSIZED_CONTENT\n"),
     ".python-version": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
     "pyproject.toml": oversized('[project]\nname = "PRIVATE_OVERSIZED_CONTENT"\n'),
     "requirements.txt": oversized("PRIVATE_OVERSIZED_CONTENT\n"),
@@ -687,13 +722,14 @@ test("bounds supported metadata reads and reports oversized files without echoin
   });
   const result = await scanWorkspace({ root, environmentNames: [] });
   const largeFindings = result.findings.filter((item) => item.code === "SCAN_METADATA_TOO_LARGE");
-  assert.equal(largeFindings.length, 12);
+  assert.equal(largeFindings.length, 13);
   assert.deepEqual(largeFindings.map((item) => item.file), [
     ".env.example",
     ".node-version",
     ".nvmrc",
     ".python-version",
     ".repoready.toml",
+    ".tool-versions",
     "compose.yaml",
     "compose.yml",
     "docker-compose.yaml",
@@ -812,10 +848,12 @@ test("demo workspace exercises the documented checks and its public sample stays
   for (const code of [
     "NODE_MULTIPLE_LOCKFILES",
     "NODE_PACKAGE_MANAGER_MISMATCH",
+    "NODE_VERSION_MISMATCH",
     "COMPOSE_ENV_FILE_MISSING",
     "COMPOSE_BIND_PATH_MISSING",
     "COMPOSE_CONFIG_PARSED",
   ]) assert.ok(codes.has(code), `demo workspace is missing ${code}`);
+  assert.ok(result.findings.some((item) => item.code === "NODE_VERSION_MISMATCH" && item.file === ".tool-versions" && item.line === 1));
   assert.equal(JSON.stringify(result).includes("demo-only-value-not-a-secret"), false);
 
   const sample = JSON.parse(await readFile(path.join(process.cwd(), "site", "demo-report.json"), "utf8"));
@@ -828,9 +866,11 @@ test("demo workspace exercises the documented checks and its public sample stays
   assert.equal(JSON.stringify(sample).includes("demo-only-value-not-a-secret"), false);
   assert.equal(Object.values(sample.summary).reduce((total, count) => total + count, 0), sample.findings.length);
   assert.equal(validateSample(sample), true, new Ajv().errorsText(validateSample.errors));
-  assert.ok(landingPage.includes("releases/tag/0.4.0"));
+  assert.ok(landingPage.includes("releases/tag/0.5.0"));
+  assert.ok(sample.findings.some((item) => item.code === "NODE_VERSION_MISMATCH" && item.file === ".tool-versions" && item.line === 1));
   assert.ok(landingPage.includes("1 MiB metadata-read cap"));
   assert.ok(packageManifest.files.includes("docs/DEMO_WALKTHROUGH.md"));
+  assert.ok(packageManifest.files.includes("docs/TROUBLESHOOTING.md"));
   assert.ok(packageManifest.files.includes("examples/demo-workspace"));
 });
 

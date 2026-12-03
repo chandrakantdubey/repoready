@@ -17,10 +17,10 @@ Both scripts use the GitHub CLI’s active login. The issue script uses stable m
 
 ## GitHub Release package
 
-The current runnable distribution is the npm tarball attached to unprefixed tag `0.4.0`. This unprefixed tag is intentionally separate from the `v*` tag pattern that triggers npm registry publishing.
+The current runnable distribution is the npm tarball attached to unprefixed tag `0.5.0`. This unprefixed tag is intentionally separate from the `v*` tag pattern that triggers npm registry publishing.
 
 1. From the reviewed commit, run `npm ci`, `npm run typecheck`, and `npm test`.
-2. Build the tarball with `npm pack` and create a SHA-256 sidecar with `sha256sum repoready-env-check-0.4.0.tgz > repoready-env-check-0.4.0.tgz.sha256`.
+2. Build the tarball with `npm pack` and create a SHA-256 sidecar with `sha256sum repoready-env-check-0.5.0.tgz > repoready-env-check-0.5.0.tgz.sha256`.
 3. Attach both files to a GitHub Release using the unprefixed version tag and target the reviewed commit.
 4. Download the release asset, verify the checksum with `sha256sum -c`, install the tarball URL in a clean npm prefix, then verify `repoready --version`, a scan, and MCP tool discovery.
 
@@ -34,7 +34,7 @@ The release contains a runnable package and setup documentation. Do not describe
 4. After the corresponding GitHub Release is reviewed, create and push its `v*` npm tag. The release workflow builds the package and publishes through OIDC; no long-lived npm token is stored in GitHub. Do not push a `v*` tag until npm trusted publishing is configured.
 5. Verify the package page, provenance, install command, and a clean CLI invocation before announcing the release.
 
-npm currently requires a recent npm CLI and Node.js runtime for trusted publishing; the workflow installs a compatible npm version. Recheck npm’s trusted-publishing documentation when configuring the first release.
+npm currently requires a recent npm CLI and Node.js runtime for trusted publishing; the workflow installs a compatible npm version. Recheck npm’s trusted-publishing documentation when configuring a later registry release. The GitHub tarball is sufficient for the Build with Codex runnable-release requirement.
 
 ## GitHub Pages
 

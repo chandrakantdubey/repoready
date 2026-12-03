@@ -18,10 +18,14 @@
 - Milestone groups, project labels, and the issue backlog are available in the repository.
 - CI builds and type-checks the project on the configured operating-system/runtime matrix.
 - Vulnerability reporting, Dependabot alerts, and automated security updates are enabled.
-- Automated test suite has 42 cases and 20 checked-in synthetic repository fixtures covering clean projects, runtime and metadata mismatches, unsupported syntax, malformed files, missing tools, bounded metadata reads, secret redaction across output formats, Compose service shapes and local references, demo report schema, CLI exits, symlinks, and workspace boundaries. Locally 40 pass and two expected platform/CI-only cases skip; the latest nine-job matrix passed after the Pages workflow update ([CI run](https://github.com/chandrakantdubey/repoready/actions/runs/47049383418)).
+- Automated test suite now has 44 cases across 23 checked-in synthetic repository fixtures, including asdf/mise runtime pins, aliases, fallback versions, conflicts, line evidence, bounded reads, redaction, Compose references, schema, symlinks, and workspace boundaries. `npm run typecheck` passed; the Python-enabled local suite passed 43 tests with one expected Windows-only skip. The 0.5.0 cross-platform matrix is pending.
 - The local MCP server is implemented with read-only scan/detail tools and a canonical workspace boundary.
 - The synthetic Node/Compose walkthrough and schema-valid JSON report are deployed publicly. The site now links directly to release 0.4.0 and explains the metadata-read cap; [Pages run `47049383391`](https://github.com/chandrakantdubey/repoready/actions/runs/47049383391) passed without the Node 20 deprecation notice, and the page returned HTTP 200.
 - Updated the Pages deployment workflow to immutable Node 24-compatible releases: [configure-pages v6](https://github.com/actions/configure-pages/releases/tag/v6.0.0), [upload-pages-artifact v5](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0), and [deploy-pages v5](https://github.com/actions/deploy-pages/releases/tag/v5.0.0).
+
+## Current build task
+
+- [Issue #30](https://github.com/chandrakantdubey/repoready/issues/30) adds static support for numeric Node.js and Python pins in `.tool-versions`, the shared file read by asdf and mise. The implementation reads the file once under the existing 1 MiB cap, uses the first declared request for each supported runtime, and reports source lines. Aliases and selectors remain informational. Local typecheck and regression tests passed; the cross-platform matrix and public release are pending.
 
 ## 1. Product decision
 
@@ -29,7 +33,7 @@ RepoReady is a cross-platform developer setup checker. It helps answer: “Why d
 
 It reads a repository’s declared runtimes and project configuration, checks the local machine, and returns findings with evidence and repair guidance. Developers can run it locally, add it to GitHub Actions, or let Codex call its read-only tools through MCP.
 
-The improvement over environment managers is the workflow: RepoReady diagnoses the setup a team already has and verifies the mismatch, without requiring migration to a new environment manager or a hosted development environment. GitHub Codespaces/dev containers configure reproducible environments, while mise manages tool versions, environment variables, and tasks; RepoReady is intended to sit beside those tools and explain failures in existing projects. This is a product-positioning hypothesis to validate against real repositories.
+The user identified the motivating frustration as local Node.js/Python versions differing from CI. RepoReady checks the existing runtime declarations on the developer’s machine and reports the mismatch with a source location and a next step. It complements environment managers and hosted environments rather than requiring a migration. Validate broader frequency and effectiveness with more developers before claiming the problem is widely solved.
 
 ### Early configuration compatibility review
 
@@ -46,13 +50,13 @@ On 2026-12-03, a read-only review of three pinned public Compose configurations 
 ### Include
 
 1. **Local CLI:** `repoready scan` checks the current repository and machine. It works without an account or network connection after installation.
-2. **Initial ecosystems:** Node.js and Python project metadata, plus Docker Compose configuration checks. Keep the supported configuration list explicit and documented.
+2. **Initial ecosystems:** Node.js and Python project metadata, including `.tool-versions` declarations shared by asdf and mise, plus Docker Compose configuration checks. Keep the supported configuration list explicit and documented.
 3. **Useful findings:** Runtime/version mismatches, conflicting package-manager or lockfile signals, missing declared environment-variable names, malformed or inconsistent project configuration, and Docker Compose issues that can be identified without starting containers.
 4. **Evidence-first output:** Each finding includes severity, what was detected, where the evidence came from, a suggested next step, and whether the finding is certain or advisory.
-5. **Output formats:** Human-readable terminal output, JSON for scripts, and GitHub Actions annotations plus a job summary.
+5. **Output formats:** Human-readable terminal output, JSON for scripts, and GitHub Actions annotations plus a job summary. Include setup and troubleshooting guidance for common runtime, Python, environment, and Compose findings.
 6. **CI integration:** A documented GitHub Actions workflow that runs RepoReady on pushes and pull requests. It uses a read-only `GITHUB_TOKEN` only if a future feature needs it; the MVP needs no token or API access.
 7. **Codex integration:** A local, stdio MCP server exposing read-only tools such as `scan_workspace` and `get_finding_details`. Codex can request a scan and use the evidence in its explanation; RepoReady itself does not call a model.
-8. **Runnable public release:** Publish the CLI to npm and create tagged GitHub releases. Publish a small documentation/demo site with a sample scan report so judges can inspect the result without installing anything.
+8. **Runnable public release:** Attach a versioned CLI tarball and checksum to GitHub Releases; npm publication is a follow-up, not a submission prerequisite. Publish a small documentation/demo site with a sample scan report so judges can inspect the result without installing anything.
 
 ### Keep out of the first release
 
@@ -150,7 +154,7 @@ Work through these milestones in order, revisiting earlier decisions as evidence
 - Review privacy, path handling, process spawning, output redaction, and behavior on malformed or unsupported files.
 - Finalize README, install instructions, demo walkthrough, known limitations, and screenshots or short capture for the submission.
 - Deploy the static docs/demo site to GitHub Pages.
-- Publish the npm package and a GitHub release from a version tag; run a fresh-install smoke walkthrough from the published artifact.
+- Publish a checksummed GitHub release and run a fresh-install smoke walkthrough. npm publication is a follow-up after trusted-publisher setup, not a prerequisite for the challenge submission.
 - Assemble the Codex Evidence Pack and submission links.
 
 **Milestone:** Public repo, reproducible release, live demo/docs URL, and complete submission evidence.

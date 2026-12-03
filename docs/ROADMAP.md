@@ -11,7 +11,7 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] `.env.example` names-only check
 - [x] Docker Compose structure and selected service-field checks plus relative env_file/bind-source existence checks, without reading referenced contents or starting containers
 - [x] Terminal, JSON, and GitHub Actions output
-- [x] 42-case regression suite with 20 checked-in synthetic repositories, manifest assertions for finding code/severity/source/recommendation/CLI exits/redaction, missing-tool behavior, bounded metadata reads, Compose structural/reference diagnostics, a schema-valid public demo report, symlink/path boundaries, environment-policy/suppression validation, cross-platform Python discovery, schema validation, and installed CLI-bin coverage
+- [x] 44-case regression suite with 23 checked-in synthetic repositories, including `.tool-versions` exact/alias/fallback/conflict/line cases, bounded reads, redaction, schema, path, and MCP boundaries; local typecheck and Python-enabled suite passed
 - [x] Expand fixtures for clean repositories, supported mismatches, unsupported syntax, malformed files, missing tools, secret-shaped values, and symlink/path boundaries
 
 ## Integrations
@@ -28,18 +28,23 @@ This is a dependency-ordered roadmap, not a calendar schedule. We will move to t
 - [x] Publish 0.2.0 with a checksummed GitHub tarball and verify the public CLI and MCP install
 - [x] Version 2 exact finding suppressions, v1 migration path, and packaged v2 example
 - [ ] Broader and explicit file-format support
+- [x] Add numeric Node.js and Python pin support for the shared `.tool-versions` format used by asdf and mise; cross-platform CI remains the release gate
 - [x] Narrowly scoped finding suppressions
 - [x] Cross-platform Python discovery, source-path, environment-name, and MCP boundary acceptance matrix
 - [x] Privacy, file-path, process-probe, bounded metadata-read, and workflow supply-chain hardening; full-SHA action pins and secret-redaction coverage verified in the nine-job matrix
 - [x] Docker Compose service-structure and safe local-reference diagnostics; full Compose Engine validation remains out of scope
-- [ ] Installation and troubleshooting documentation
+- [x] Installation and troubleshooting documentation
 
 ## Release
 
 - [x] Publish and smoke-test GitHub CLI release 0.2.0
 - [x] Publish and smoke-test GitHub CLI release 0.3.0
 - [x] Publish and verify synchronized GitHub CLI release 0.4.0
-- [ ] Confirm npm package name and trusted publisher configuration
-- [ ] Publish first npm release with provenance
+- [ ] Publish and verify synchronized GitHub CLI release 0.5.0 with `.tool-versions` support
 - [x] Publish the documentation/demo site
 - [ ] Complete the Build with Codex Evidence Pack and submission
+
+## Optional post-submission distribution
+
+- [ ] Confirm npm package name and trusted publisher configuration
+- [ ] Publish the npm package with provenance after OIDC setup; this is not required for the challenge because the GitHub tarball is the runnable release
