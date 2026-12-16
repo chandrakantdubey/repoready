@@ -59,7 +59,7 @@
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@renovatebot/pep440": "5.0.1",
     "semver": "^7.7.3",
     "smol-toml": "1.9.1",
